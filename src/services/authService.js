@@ -21,8 +21,13 @@ export const authService = {
     return response.data;
   },
 
-  deleteAccount: async () => {
-    const response = await api.delete('/user');
+  sendDeleteAccountOTP: async () => {
+    const response = await api.post('/user/delete-otp');
+    return response.data;
+  },
+
+  deleteAccount: async (code) => {
+    const response = await api.delete('/user', { data: { code } });
     return response.data;
   },
 
