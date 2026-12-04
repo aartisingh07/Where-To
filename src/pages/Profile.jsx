@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { useNavigate, useParams, Link } from 'react-router-dom';
@@ -25,7 +25,11 @@ const Profile = () => {
   const [savedPlaces, setSavedPlaces] = useState([]);
   const [loadingPlaces, setLoadingPlaces] = useState(true);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteStep, setDeleteStep] = useState('confirm'); // 'confirm' | 'otp'
+  const [deleteOtp, setDeleteOtp] = useState(['', '', '', '', '', '']);
+  const [sendingDeleteOtp, setSendingDeleteOtp] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const deleteOtpInputs = useRef([]);
 
   // Memories State
   const [memories, setMemories] = useState([]);
@@ -177,19 +181,79 @@ const Profile = () => {
     fetchMemories();
   }, [fetchMemories]);
 
-  const handleDeleteAccount = async () => {
+  const resetDeleteModal = () => {
+    setShowDeleteModal(false);
+    setDeleteStep('confirm');
+    setDeleteOtp(['', '', '', '', '', '']);
+  };
+
+  const handleRequestDeleteOtp = async () => {
+    try {
+      setSendingDeleteOtp(true);
+      const data = await authService.sendDeleteAccountOTP();
+      toast.success(data.message || 'Verification code sent to your email');
+      setDeleteOtp(['', '', '', '', '', '']);
+      setDeleteStep('otp');
+      setTimeout(() => deleteOtpInputs.current[0]?.focus(), 100);
+    } catch (err) {
+      console.error(err);
+      toast.error(err.response?.data?.message || 'Failed to send verification code');
+    } finally {
+      setSendingDeleteOtp(false);
+    }
+  };
+
+  const handleDeleteOtpChange = (index, value) => {
+    const v = value.replace(/\D/g, '');
+    if (!v && !deleteOtp[index]) return;
+    const nextOtp = [...deleteOtp];
+    nextOtp[index] = v.slice(-1);
+    setDeleteOtp(nextOtp);
+    if (v && index < 5) deleteOtpInputs.current[index + 1]?.focus();
+  };
+
+  const handleDeleteOtpKeyDown = (index, e) => {
+    if (e.key === 'Backspace') {
+      if (deleteOtp[index]) {
+        const nextOtp = [...deleteOtp];
+        nextOtp[index] = '';
+        setDeleteOtp(nextOtp);
+      } else if (index > 0) {
+        deleteOtpInputs.current[index - 1]?.focus();
+      }
+    }
+  };
+
+  const handleDeleteOtpPaste = (e) => {
+    e.preventDefault();
+    const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, 6);
+    if (!pasted) return;
+    const nextOtp = ['', '', '', '', '', ''];
+    pasted.split('').forEach((char, i) => { nextOtp[i] = char; });
+    setDeleteOtp(nextOtp);
+    deleteOtpInputs.current[Math.min(pasted.length, 5)]?.focus();
+  };
+
+  const handleDeleteAccount = async (e) => {
+    if (e) e.preventDefault();
+    const fullCode = deleteOtp.join('');
+    if (fullCode.length < 6) {
+      toast.error('Please enter the 6-digit verification code');
+      return;
+    }
+
     try {
       setDeleting(true);
-      await authService.deleteAccount();
-      toast.success('Account successfully deleted');
+      await authService.deleteAccount(fullCode);
+      toast.success('Account and all associated data successfully deleted');
+      resetDeleteModal();
       logout();
       navigate('/');
     } catch (err) {
       console.error(err);
-      toast.error('Failed to delete account. Please try again.');
+      toast.error(err.response?.data?.message || 'Failed to delete account. Please try again.');
     } finally {
       setDeleting(false);
-      setShowDeleteModal(false);
     }
   };
 
@@ -523,32 +587,102 @@ const Profile = () => {
 
       </div>
 
-      {/* Delete Account Confirmation Modal */}
+      {/* Delete Account Confirmation & OTP Modal */}
       {showDeleteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-dark-950/80 backdrop-blur-sm animate-fade-in animate-duration-200">
-          <div className="glass-card border-red-500/20 shadow-glow-red/5 p-6 max-w-md w-full animate-scale-up animate-duration-200">
+          <div className="glass-card border-red-500/20 shadow-glow-red/5 p-6 max-w-md w-full animate-scale-up animate-duration-200 relative">
+            <button
+              onClick={resetDeleteModal}
+              disabled={deleting || sendingDeleteOtp}
+              className="absolute top-4 right-4 text-white/40 hover:text-white transition-colors cursor-pointer p-1 disabled:opacity-40"
+            >
+              <FiX size={18} />
+            </button>
+
             <h3 className="font-display font-bold text-white text-lg mb-2 flex items-center gap-2">
               <span className="text-red-500">⚠️</span> Permanent Account Deletion
             </h3>
-            <p className="text-white/60 text-sm mb-6 leading-relaxed">
-              Are you absolutely sure you want to delete your account? This action is **irreversible** and will permanently delete all your user profile data, saved places, chat messages, active outing meetups, memories, and notifications.
-            </p>
-            <div className="flex gap-3 justify-end">
-              <button
-                onClick={() => setShowDeleteModal(false)}
-                disabled={deleting}
-                className="px-4 py-2 bg-white/5 hover:bg-white/10 text-white/80 rounded-xl text-sm transition-colors cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleDeleteAccount}
-                disabled={deleting}
-                className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-medium rounded-xl text-sm transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
-              >
-                {deleting ? 'Deleting...' : 'Yes, Delete My Account'}
-              </button>
-            </div>
+
+            {deleteStep === 'confirm' ? (
+              <>
+                <p className="text-white/60 text-sm mb-6 leading-relaxed">
+                  Are you absolutely sure you want to delete your account? This action is <strong>irreversible</strong> and will permanently delete all your user profile data, saved places, direct messages, chat connections, rooms, outing plans, memories, and notifications.
+                </p>
+                <div className="flex gap-3 justify-end">
+                  <button
+                    type="button"
+                    onClick={resetDeleteModal}
+                    disabled={sendingDeleteOtp}
+                    className="px-4 py-2 bg-white/5 hover:bg-white/10 text-white/80 rounded-xl text-sm transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleRequestDeleteOtp}
+                    disabled={sendingDeleteOtp}
+                    className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-medium rounded-xl text-sm transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+                  >
+                    {sendingDeleteOtp ? 'Sending OTP...' : 'Continue & Send OTP'}
+                  </button>
+                </div>
+              </>
+            ) : (
+              <form onSubmit={handleDeleteAccount} className="space-y-5">
+                <p className="text-white/60 text-xs leading-relaxed">
+                  Enter the 6-digit verification code sent to{' '}
+                  <span className="text-red-300 font-semibold">{profileUser?.email}</span>{' '}
+                  to permanently delete your account.
+                </p>
+
+                <div className="flex justify-center gap-2" onPaste={handleDeleteOtpPaste}>
+                  {deleteOtp.map((digit, i) => (
+                    <input
+                      key={i}
+                      ref={(el) => (deleteOtpInputs.current[i] = el)}
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={1}
+                      value={digit}
+                      onChange={(e) => handleDeleteOtpChange(i, e.target.value)}
+                      onKeyDown={(e) => handleDeleteOtpKeyDown(i, e)}
+                      className={`w-10 h-12 rounded-xl text-center text-lg font-display font-bold
+                        bg-dark-800 border-2 text-white outline-none transition-all duration-200
+                        ${digit ? 'border-red-500 text-red-300' : 'border-white/10 focus:border-red-500/50'}`}
+                    />
+                  ))}
+                </div>
+
+                <div className="flex items-center justify-between pt-1">
+                  <button
+                    type="button"
+                    onClick={handleRequestDeleteOtp}
+                    disabled={sendingDeleteOtp || deleting}
+                    className="text-xs text-white/45 hover:text-white transition-colors cursor-pointer disabled:opacity-40"
+                  >
+                    {sendingDeleteOtp ? 'Resending...' : 'Resend code'}
+                  </button>
+
+                  <div className="flex gap-3">
+                    <button
+                      type="button"
+                      onClick={resetDeleteModal}
+                      disabled={deleting}
+                      className="px-4 py-2 bg-white/5 hover:bg-white/10 text-white/80 rounded-xl text-sm transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={deleting || deleteOtp.join('').length < 6}
+                      className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-medium rounded-xl text-sm transition-colors disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+                    >
+                      {deleting ? 'Deleting...' : 'Verify & Delete'}
+                    </button>
+                  </div>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}
