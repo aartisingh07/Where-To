@@ -6,12 +6,13 @@ import { toast } from 'react-toastify';
 import {
   FiArrowRight, FiMapPin, FiUsers, FiZap, FiHeart,
   FiCompass, FiHash, FiUser, FiSunrise, FiExternalLink, FiClock, FiTrash2, FiCheck, FiX,
-  FiMessageSquare, FiImage, FiBookOpen
+  FiMessageSquare, FiImage, FiBookOpen, FiBell, FiPlus, FiSend, FiUserPlus
 } from 'react-icons/fi';
 import { outingPlanService } from '../services/outingPlanService';
 import { roomService } from '../services/roomService';
 import { chatService } from '../services/chatService';
 import { memoryService } from '../services/memoryService';
+import { placeService } from '../services/placeService';
 import Logo from '../components/layout/Logo';
 import { handleAvatarError } from '../utils/avatarHelper';
 
@@ -467,6 +468,28 @@ const UserHome = ({ user }) => {
   const [loading, setLoading] = useState(true);
   const [unreadDMsCount, setUnreadDMsCount] = useState(0);
 
+  // Dashboard Plan Notification Modal state
+  const [showPlanModal, setShowPlanModal] = useState(false);
+  const [planPlaceName, setPlanPlaceName] = useState('');
+  const [planAddress, setPlanAddress] = useState('');
+  const [planCoords, setPlanCoords] = useState(null);
+  const [planPlaceSuggestions, setPlanPlaceSuggestions] = useState([]);
+  const [planDateTime, setPlanDateTime] = useState('');
+  const [notifyTiming, setNotifyTiming] = useState('at_time'); // 'at_time' | 'same_morning' | '1h_before' | '24h_before'
+  const [planNotes, setPlanNotes] = useState('');
+  const [friends, setFriends] = useState([]);
+  const [taggedUsers, setTaggedUsers] = useState([]); // [{ _id, username, isConnected }]
+  const [tagSearch, setTagSearch] = useState('');
+  const [searchingTagUser, setSearchingTagUser] = useState(false);
+  const [shareInDmOnCreate, setShareInDmOnCreate] = useState(true);
+  const [creatingPlan, setCreatingPlan] = useState(false);
+
+  // Share Existing Plan in DM Modal state
+  const [shareModalPlan, setShareModalPlan] = useState(null);
+  const [shareRecipientIds, setShareRecipientIds] = useState([]);
+  const [shareSearch, setShareSearch] = useState('');
+  const [sharingPlan, setSharingPlan] = useState(false);
+
   const { socket } = useSocket();
 
   const handleRejoinRoom = async (roomId) => {
@@ -482,14 +505,16 @@ const UserHome = ({ user }) => {
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        const [plansData, roomsData, unreadData] = await Promise.all([
+        const [plansData, roomsData, unreadData, friendsData] = await Promise.all([
           outingPlanService.getMyPlans(),
           roomService.getMyRooms(),
           chatService.getUnreadCount(),
+          chatService.getAcceptedFriends().catch(() => []),
         ]);
         setPlans(plansData || []);
         setActiveRooms(roomsData || []);
         setUnreadDMsCount(unreadData.unreadCount || 0);
+        setFriends(friendsData || []);
       } catch (err) {
         console.error('Failed to fetch dashboard data:', err);
       } finally {
@@ -504,6 +529,7 @@ const UserHome = ({ user }) => {
 
     const unreadUpdateEvent = `unread-count-updated-${user._id}`;
     const dmEvent = `direct-message-${user._id}`;
+    const planUpdateEvent = `outing-plan-updated-${user._id}`;
 
     const handleUnreadUpdate = async () => {
       try {
@@ -514,12 +540,23 @@ const UserHome = ({ user }) => {
       }
     };
 
+    const handlePlanUpdate = async () => {
+      try {
+        const plansData = await outingPlanService.getMyPlans();
+        setPlans(plansData || []);
+      } catch (err) {
+        console.error('Failed to refresh plans:', err);
+      }
+    };
+
     socket.on(unreadUpdateEvent, handleUnreadUpdate);
     socket.on(dmEvent, handleUnreadUpdate);
+    socket.on(planUpdateEvent, handlePlanUpdate);
 
     return () => {
       socket.off(unreadUpdateEvent, handleUnreadUpdate);
       socket.off(dmEvent, handleUnreadUpdate);
+      socket.off(planUpdateEvent, handlePlanUpdate);
     };
   }, [socket, user?._id]);
 
@@ -541,7 +578,7 @@ const UserHome = ({ user }) => {
   };
 
   const handleCancelPlan = async (planId) => {
-    if (!window.confirm("Are you sure you want to cancel this outing plan? This will notify all room participants.")) return;
+    if (!window.confirm("Are you sure you want to cancel this outing plan? This will notify all participants.")) return;
     try {
       await outingPlanService.deletePlan(planId);
       toast.success("Outing plan cancelled successfully");
@@ -549,6 +586,186 @@ const UserHome = ({ user }) => {
     } catch (err) {
       const errorMsg = err.response?.data?.message || err.message || "Failed to cancel outing plan";
       toast.error(`Failed to cancel outing plan: ${errorMsg}`);
+    }
+  };
+
+  const handlePlanPlaceInput = async (val) => {
+    setPlanPlaceName(val);
+    setPlanCoords(null);
+    if (val.trim().length < 3) {
+      setPlanPlaceSuggestions([]);
+      return;
+    }
+    try {
+      const data = await placeService.getAutocompleteSuggestions(val.trim());
+      setPlanPlaceSuggestions(data?.suggestions || []);
+    } catch {
+      setPlanPlaceSuggestions([]);
+    }
+  };
+
+  const computeRemindAt = (eventDateStr, timing) => {
+    const dt = new Date(eventDateStr);
+    if (Number.isNaN(dt.getTime())) return null;
+    if (timing === '1h_before') return new Date(dt.getTime() - 60 * 60 * 1000);
+    if (timing === '24h_before') return new Date(dt.getTime() - 24 * 60 * 60 * 1000);
+    if (timing === 'same_morning') {
+      const morning = new Date(dt);
+      morning.setHours(9, 0, 0, 0);
+      return morning;
+    }
+    return dt; // 'at_time'
+  };
+
+  const resetPlanModal = () => {
+    setShowPlanModal(false);
+    setPlanPlaceName('');
+    setPlanAddress('');
+    setPlanCoords(null);
+    setPlanPlaceSuggestions([]);
+    setPlanDateTime('');
+    setNotifyTiming('at_time');
+    setPlanNotes('');
+    setTaggedUsers([]);
+    setTagSearch('');
+    setShareInDmOnCreate(true);
+  };
+
+  const handleToggleTaggedFriend = (friend) => {
+    setTaggedUsers((prev) => {
+      const exists = prev.some((u) => u._id === friend._id);
+      if (exists) return prev.filter((u) => u._id !== friend._id);
+      return [...prev, { _id: friend._id, username: friend.username, isConnected: true }];
+    });
+  };
+
+  const handleTagByUsername = async () => {
+    const clean = tagSearch.trim().replace(/^@/, '');
+    if (clean.length < 3) {
+      toast.info('Enter at least 3 characters to tag a user');
+      return;
+    }
+    if (clean.toLowerCase() === user?.username?.toLowerCase()) {
+      toast.info('You are automatically included in your own plan');
+      return;
+    }
+
+    const matchingFriend = friends.find((f) => f.username.toLowerCase() === clean.toLowerCase());
+    if (matchingFriend) {
+      if (!taggedUsers.some((u) => u._id === matchingFriend._id)) {
+        setTaggedUsers((prev) => [...prev, { _id: matchingFriend._id, username: matchingFriend.username, isConnected: true }]);
+      }
+      setTagSearch('');
+      return;
+    }
+
+    try {
+      setSearchingTagUser(true);
+      const res = await chatService.searchUser(clean);
+      if (res?.user?._id) {
+        if (!taggedUsers.some((u) => u._id === res.user._id)) {
+          setTaggedUsers((prev) => [
+            ...prev,
+            {
+              _id: res.user._id,
+              username: res.user.username,
+              isConnected: res.relationship === 'accepted',
+            },
+          ]);
+        }
+        setTagSearch('');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'User not found');
+    } finally {
+      setSearchingTagUser(false);
+    }
+  };
+
+  const handleCreateDashboardPlan = async (e) => {
+    e.preventDefault();
+    if (!planPlaceName.trim() || !planDateTime) {
+      toast.error('Please enter a place/plan name and select a date & time');
+      return;
+    }
+
+    const remindAtDate = computeRemindAt(planDateTime, notifyTiming);
+    const taggedIds = taggedUsers.map((u) => u._id);
+    const connectedTaggedIds = taggedUsers.filter((u) => u.isConnected).map((u) => u._id);
+
+    try {
+      setCreatingPlan(true);
+      const created = await outingPlanService.createPlan({
+        placeName: planPlaceName.trim(),
+        address: planAddress.trim(),
+        lat: planCoords?.lat ?? null,
+        lng: planCoords?.lng ?? null,
+        dateTime: planDateTime,
+        remindAt: remindAtDate ? remindAtDate.toISOString() : planDateTime,
+        notes: planNotes.trim(),
+        friendIds: taggedIds,
+      });
+
+      let sharedCount = 0;
+      if (shareInDmOnCreate && connectedTaggedIds.length > 0 && created?._id) {
+        try {
+          const shareRes = await outingPlanService.sharePlanInDM(created._id, connectedTaggedIds);
+          sharedCount = shareRes?.sharedWith?.length || 0;
+        } catch {
+          // Plan is already created even if DM share partially fails
+        }
+      }
+
+      setPlans((prev) =>
+        [...prev, created].sort((a, b) => new Date(a.dateTime) - new Date(b.dateTime))
+      );
+      toast.success(
+        sharedCount > 0
+          ? `Plan saved & shared in DM with ${sharedCount} friend${sharedCount > 1 ? 's' : ''}!`
+          : 'Plan & date notification saved to your dashboard!'
+      );
+      resetPlanModal();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to save plan notification');
+    } finally {
+      setCreatingPlan(false);
+    }
+  };
+
+  const openSharePlanModal = (plan) => {
+    setShareModalPlan(plan);
+    // Pre-select any connected friends already tagged on this plan
+    const memberIds = new Set((plan.members || []).map((m) => (m._id || m).toString()));
+    const preselected = friends
+      .filter((f) => memberIds.has(f._id))
+      .map((f) => f._id);
+    setShareRecipientIds(preselected);
+    setShareSearch('');
+  };
+
+  const toggleShareRecipient = (friendId) => {
+    setShareRecipientIds((prev) =>
+      prev.includes(friendId) ? prev.filter((id) => id !== friendId) : [...prev, friendId]
+    );
+  };
+
+  const handleSharePlanInDM = async (e) => {
+    e.preventDefault();
+    if (!shareModalPlan || shareRecipientIds.length === 0) {
+      toast.error('Select at least one connected friend to share in DM');
+      return;
+    }
+    try {
+      setSharingPlan(true);
+      const res = await outingPlanService.sharePlanInDM(shareModalPlan._id, shareRecipientIds);
+      toast.success(res.message || 'Plan notification shared in DM!');
+      setShareModalPlan(null);
+      setShareRecipientIds([]);
+      setShareSearch('');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to share plan in DM');
+    } finally {
+      setSharingPlan(false);
     }
   };
 
@@ -883,11 +1100,17 @@ const UserHome = ({ user }) => {
           {/* Upcoming Outing Plans */}
           <div className="glass-card p-6 sm:p-8 rounded-3xl border border-white/10 animate-slide-up h-full flex flex-col justify-between">
             <div>
-              <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/5">
+              <div className="flex items-center justify-between mb-4 pb-3 border-b border-white/5 gap-2">
                 <h3 className="font-display font-bold text-xl text-white flex items-center gap-2">
                   <span>📅</span> Upcoming Outings
                 </h3>
-                <span className="text-xs text-white/40 font-medium">Scheduled Plans</span>
+                <button
+                  onClick={() => setShowPlanModal(true)}
+                  className="px-3 py-1.5 rounded-xl bg-primary-500/20 hover:bg-primary-500/30 border border-primary-500/30 text-primary-300 text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
+                >
+                  <FiBell size={13} />
+                  <span>Add Plan Notification</span>
+                </button>
               </div>
 
               {loading ? (
@@ -898,41 +1121,89 @@ const UserHome = ({ user }) => {
                 <div className="text-center py-8 px-4 bg-dark-800/80 rounded-2xl border border-white/10 shadow-sm">
                   <span className="text-3xl block mb-2">🏖️</span>
                   <p className="text-white text-sm font-bold mb-1">No scheduled outings yet</p>
-                  <p className="text-white/50 text-xs mb-4 font-medium">Propose a spot in an active hangout room lounge!</p>
-                  <Link to="/explore" className="btn-secondary py-2 px-4 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
-                    <span>Explore Spots</span>
-                    <FiArrowRight size={14} />
-                  </Link>
+                  <p className="text-white/50 text-xs mb-4 font-medium">Set a date notification for your meetup plan or propose one in a room!</p>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      onClick={() => setShowPlanModal(true)}
+                      className="btn-primary py-2 px-4 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-sm cursor-pointer"
+                    >
+                      <FiPlus size={14} />
+                      <span>Set Plan Notification</span>
+                    </button>
+                    <Link to="/explore" className="btn-secondary py-2 px-4 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 shadow-sm">
+                      <span>Explore Spots</span>
+                      <FiArrowRight size={14} />
+                    </Link>
+                  </div>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {plans.slice(0, 4).map((plan) => (
+                  {plans.slice(0, 6).map((plan) => (
                     <div key={plan._id} className="p-4 rounded-2xl border border-white/10 bg-dark-800/80 hover:border-emerald-500/40 transition-all duration-300">
-                      <div className="flex items-start justify-between mb-2">
-                        <div>
-                          <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Confirmed</span>
+                      <div className="flex items-start justify-between mb-2 gap-2">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">Confirmed</span>
+                            <span className={`px-2 py-0.5 rounded text-[9px] font-bold uppercase tracking-wider border ${
+                              plan.reminderSent
+                                ? 'bg-white/5 text-white/45 border-white/10'
+                                : 'bg-primary-500/10 text-primary-300 border-primary-500/20'
+                            }`}>
+                              {plan.reminderSent ? '🔔 Notified' : '🔔 Notification Set'}
+                            </span>
+                          </div>
                           <h4 className="font-display font-bold text-white text-sm mt-1 truncate">
                             {plan.placeName}
                           </h4>
                         </div>
-                        <span className="text-xs font-bold text-emerald-400 flex items-center gap-1">
+                        <span className="text-xs font-bold text-emerald-400 flex items-center gap-1 flex-shrink-0">
                           <FiClock size={12} className="animate-pulse" />
                           {getCountdownString(plan.dateTime)}
                         </span>
                       </div>
 
                       {plan.address && (
-                        <p className="text-white/50 text-xs truncate mb-2">
+                        <p className="text-white/50 text-xs truncate mb-1.5">
                           📍 {plan.address}
                         </p>
                       )}
+                      {plan.notes && (
+                        <p className="text-white/60 text-xs mb-1.5 italic truncate">
+                          &ldquo;{plan.notes}&rdquo;
+                        </p>
+                      )}
+                      {plan.members && plan.members.length > 1 && (
+                        <p className="text-primary-300/80 text-[11px] mb-2 flex items-center gap-1 flex-wrap">
+                          <FiUsers size={11} className="flex-shrink-0" />
+                          <span>
+                            With:{' '}
+                            {plan.members
+                              .filter((m) => (m._id || m).toString() !== user?._id)
+                              .map((m) => (m.username ? `@${m.username}` : 'Friend'))
+                              .join(', ')}
+                          </span>
+                        </p>
+                      )}
 
-                      <div className="flex items-center justify-between pt-2 border-t border-white/5 text-xs">
+                      <div className="flex items-center justify-between pt-2 border-t border-white/5 text-xs gap-2 flex-wrap">
                         <span className="text-white/40 font-medium">
                           ⏰ {new Date(plan.dateTime).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })}
+                          {plan.remindAt && (
+                            <span className="text-white/30 ml-2">
+                              (Alert: {new Date(plan.remindAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' })})
+                            </span>
+                          )}
                         </span>
 
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => openSharePlanModal(plan)}
+                            className="text-primary-300 hover:text-primary-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                            title="Share this plan notification in DM"
+                          >
+                            <FiSend size={11} /> Share in DM
+                          </button>
                           {(plan.creator === user?._id || plan.creator?._id === user?._id) && (
                             <button
                               onClick={() => handleCancelPlan(plan._id)}
@@ -963,6 +1234,351 @@ const UserHome = ({ user }) => {
         </div>
 
       </div>
+
+      {/* Add Plan Notification Modal */}
+      {showPlanModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-dark-950/80 backdrop-blur-md">
+          <div className="glass-card w-full max-w-md p-6 border border-white/10 bg-dark-900 shadow-2xl max-h-[90vh] overflow-y-auto animate-scale-up">
+            <div className="flex items-center justify-between pb-3 border-b border-white/5 mb-4">
+              <h3 className="font-display font-bold text-lg text-white flex items-center gap-2">
+                <FiBell className="text-primary-400" />
+                Set Plan Date Notification
+              </h3>
+              <button
+                type="button"
+                onClick={resetPlanModal}
+                className="text-white/40 hover:text-white p-1 cursor-pointer"
+              >
+                <FiX size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateDashboardPlan} className="space-y-4">
+              <div className="relative">
+                <label className="block text-xs font-semibold text-white/70 mb-1.5">
+                  Place / Plan Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Kailash Lassi Near Dombivli East Station"
+                  value={planPlaceName}
+                  onChange={(e) => handlePlanPlaceInput(e.target.value)}
+                  className="input-field text-sm !py-2.5"
+                />
+                {planPlaceSuggestions.length > 0 && (
+                  <div className="mt-1 max-h-36 overflow-y-auto rounded-xl bg-dark-800 border border-white/10 shadow-xl divide-y divide-white/5">
+                    {planPlaceSuggestions.map((s) => (
+                      <button
+                        key={s.placeId}
+                        type="button"
+                        onClick={() => {
+                          setPlanPlaceName(s.name || s.formatted?.split(',')[0] || planPlaceName);
+                          setPlanAddress(s.formatted || '');
+                          setPlanCoords({ lat: s.lat, lng: s.lon });
+                          setPlanPlaceSuggestions([]);
+                        }}
+                        className="w-full text-left px-3 py-2 text-xs text-white/85 hover:bg-primary-500/20 flex items-start gap-2 cursor-pointer"
+                      >
+                        <FiMapPin size={12} className="text-primary-400 mt-0.5 flex-shrink-0" />
+                        <span className="truncate">{s.formatted || s.name}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-white/70 mb-1.5">
+                  Address / Landmark <span className="text-white/35">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Dombivli East, Thane"
+                  value={planAddress}
+                  onChange={(e) => setPlanAddress(e.target.value)}
+                  className="input-field text-sm !py-2.5"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-white/70 mb-1.5">
+                    Decided Date & Time
+                  </label>
+                  <input
+                    type="datetime-local"
+                    required
+                    value={planDateTime}
+                    onChange={(e) => setPlanDateTime(e.target.value)}
+                    className="input-field text-sm !py-2.5"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-white/70 mb-1.5">
+                    Notify When
+                  </label>
+                  <select
+                    value={notifyTiming}
+                    onChange={(e) => setNotifyTiming(e.target.value)}
+                    className="input-field text-sm !py-2.5 bg-dark-800 cursor-pointer"
+                  >
+                    <option value="at_time" className="bg-dark-900 text-white">At exact date &amp; time</option>
+                    <option value="same_morning" className="bg-dark-900 text-white">Same day (9:00 AM)</option>
+                    <option value="1h_before" className="bg-dark-900 text-white">1 hour before</option>
+                    <option value="24h_before" className="bg-dark-900 text-white">1 day (24h) before</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-white/70 mb-1.5">
+                  Notes <span className="text-white/35">(optional)</span>
+                </label>
+                <input
+                  type="text"
+                  maxLength={200}
+                  placeholder="e.g. Meet outside station gate"
+                  value={planNotes}
+                  onChange={(e) => setPlanNotes(e.target.value)}
+                  className="input-field text-sm !py-2.5"
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-semibold text-white/70">
+                    Tag people hanging out with <span className="text-white/35">(any number)</span>
+                  </label>
+                  {taggedUsers.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setTaggedUsers([])}
+                      className="text-[11px] text-white/45 hover:text-white cursor-pointer"
+                    >
+                      Clear ({taggedUsers.length})
+                    </button>
+                  )}
+                </div>
+
+                {/* Add any user by @username */}
+                <div className="flex gap-2 mb-2">
+                  <input
+                    type="text"
+                    placeholder="Filter friends or type @username to tag..."
+                    value={tagSearch}
+                    onChange={(e) => setTagSearch(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleTagByUsername();
+                      }
+                    }}
+                    className="input-field text-xs !py-2 flex-1"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleTagByUsername}
+                    disabled={searchingTagUser || !tagSearch.trim()}
+                    className="px-3 py-2 rounded-xl bg-primary-500/20 border border-primary-500/30 text-primary-300 hover:bg-primary-500/30 text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                  >
+                    <FiUserPlus size={12} /> {searchingTagUser ? '...' : 'Tag'}
+                  </button>
+                </div>
+
+                {/* Selected tagged pills */}
+                {taggedUsers.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mb-2 p-2 rounded-xl bg-primary-500/10 border border-primary-500/20">
+                    {taggedUsers.map((tu) => (
+                      <span
+                        key={tu._id}
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-500/25 border border-primary-500/40 text-primary-200 text-xs font-medium"
+                      >
+                        @{tu.username}
+                        <button
+                          type="button"
+                          onClick={() => setTaggedUsers((prev) => prev.filter((u) => u._id !== tu._id))}
+                          className="text-white/60 hover:text-white cursor-pointer"
+                        >
+                          <FiX size={11} />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Quick select from connected friends */}
+                {friends.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                    {friends
+                      .filter((f) =>
+                        !tagSearch.trim() ||
+                        f.username.toLowerCase().includes(tagSearch.trim().replace(/^@/, '').toLowerCase())
+                      )
+                      .map((friend) => {
+                        const selected = taggedUsers.some((u) => u._id === friend._id);
+                        return (
+                          <button
+                            key={friend._id}
+                            type="button"
+                            onClick={() => handleToggleTaggedFriend(friend)}
+                            className={`px-2.5 py-1 rounded-full text-xs font-medium border transition-all cursor-pointer ${
+                              selected
+                                ? 'bg-primary-500/25 border-primary-500 text-primary-200'
+                                : 'bg-white/5 border-white/10 text-white/65 hover:bg-white/10'
+                            }`}
+                          >
+                            {selected ? '✓ ' : '+ '}@{friend.username}
+                          </button>
+                        );
+                      })}
+                  </div>
+                )}
+
+                {taggedUsers.some((u) => u.isConnected) && (
+                  <label className="mt-2.5 flex items-center gap-2 text-xs text-white/75 cursor-pointer select-none">
+                    <input
+                      type="checkbox"
+                      checked={shareInDmOnCreate}
+                      onChange={(e) => setShareInDmOnCreate(e.target.checked)}
+                      className="rounded border-white/20 bg-dark-800 text-primary-500 cursor-pointer"
+                    />
+                    <span>Also share this plan notification card in DM with tagged friends</span>
+                  </label>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={resetPlanModal}
+                  disabled={creatingPlan}
+                  className="btn-secondary !py-2 !px-4 text-sm cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creatingPlan}
+                  className="btn-primary !py-2 !px-5 text-sm flex items-center gap-2 cursor-pointer"
+                >
+                  <FiBell size={14} />
+                  {creatingPlan ? 'Saving...' : 'Set Notification'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Share Plan Notification in DM Modal */}
+      {shareModalPlan && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-dark-950/80 backdrop-blur-md">
+          <div className="glass-card w-full max-w-md p-6 border border-white/10 bg-dark-900 shadow-2xl animate-scale-up">
+            <div className="flex items-center justify-between pb-3 border-b border-white/5 mb-4">
+              <h3 className="font-display font-bold text-lg text-white flex items-center gap-2">
+                <FiSend className="text-primary-400" />
+                Share Plan Notification in DM
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShareModalPlan(null)}
+                className="text-white/40 hover:text-white p-1 cursor-pointer"
+              >
+                <FiX size={20} />
+              </button>
+            </div>
+
+            <div className="p-3 rounded-xl bg-white/5 border border-white/10 mb-4 text-xs space-y-1">
+              <p className="font-bold text-white text-sm">{shareModalPlan.placeName}</p>
+              <p className="text-white/60">
+                ⏰ {new Date(shareModalPlan.dateTime).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+              </p>
+              {shareModalPlan.address && <p className="text-white/50 truncate">📍 {shareModalPlan.address}</p>}
+            </div>
+
+            <form onSubmit={handleSharePlanInDM} className="space-y-4">
+              {friends.length === 0 ? (
+                <p className="text-xs text-white/50 text-center py-4">
+                  No connected DM friends yet. Connect with someone in Chats to share plans!
+                </p>
+              ) : (
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold text-white/70">
+                      Select friends to send in DM ({shareRecipientIds.length} selected)
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setShareRecipientIds(
+                          shareRecipientIds.length === friends.length ? [] : friends.map((f) => f._id)
+                        )
+                      }
+                      className="text-[11px] text-primary-300 hover:underline cursor-pointer"
+                    >
+                      {shareRecipientIds.length === friends.length ? 'Clear All' : 'Select All'}
+                    </button>
+                  </div>
+
+                  <input
+                    type="text"
+                    placeholder="Filter connected friends..."
+                    value={shareSearch}
+                    onChange={(e) => setShareSearch(e.target.value)}
+                    className="input-field text-xs !py-2 mb-2"
+                  />
+
+                  <div className="max-h-44 overflow-y-auto space-y-1.5">
+                    {friends
+                      .filter((f) =>
+                        !shareSearch.trim() ||
+                        f.username.toLowerCase().includes(shareSearch.trim().toLowerCase())
+                      )
+                      .map((friend) => {
+                        const selected = shareRecipientIds.includes(friend._id);
+                        return (
+                          <button
+                            key={friend._id}
+                            type="button"
+                            onClick={() => toggleShareRecipient(friend._id)}
+                            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl border text-xs transition-all cursor-pointer ${
+                              selected
+                                ? 'bg-primary-500/20 border-primary-500 text-white'
+                                : 'bg-white/5 border-white/10 text-white/75 hover:bg-white/10'
+                            }`}
+                          >
+                            <span className="font-semibold">@{friend.username}</span>
+                            <span>{selected ? '✓ Selected' : '+ Select'}</span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex justify-end gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setShareModalPlan(null)}
+                  disabled={sharingPlan}
+                  className="btn-secondary !py-2 !px-4 text-sm cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={sharingPlan || shareRecipientIds.length === 0}
+                  className="btn-primary !py-2 !px-5 text-sm flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                >
+                  <FiSend size={14} />
+                  {sharingPlan ? 'Sharing...' : 'Send in DM'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

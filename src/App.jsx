@@ -13,6 +13,7 @@ import DirectMessages from './pages/DirectMessages';
 import OAuthSuccess from './pages/OAuthSuccess';
 import SavedPlaces from './pages/SavedPlaces';
 import Guide from './pages/Guide';
+import Hangouts from './pages/Hangouts';
 
 import Footer from './components/layout/Footer';
 
@@ -67,6 +68,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/explore" element={<Explore />} />
+          <Route path="/hangouts" element={<Hangouts />} />
           <Route
             path="/login"
             element={
