@@ -134,7 +134,8 @@ const Navbar = () => {
   ];
 
   navLinks.push(
-    { path: '/explore', label: 'Explore', icon: <FiCompass size={18} /> }
+    { path: '/explore', label: 'Explore', icon: <FiCompass size={18} /> },
+    { path: '/hangouts', label: 'Hangouts', icon: <FiUsers size={18} /> }
   );
 
   if (isAuthenticated) {

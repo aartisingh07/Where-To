@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useSocket } from '../context/SocketContext';
 import { chatService } from '../services/chatService';
+import { placeService } from '../services/placeService';
+import { outingPlanService } from '../services/outingPlanService';
 import { toast } from 'react-toastify';
 import { handleAvatarError } from '../utils/avatarHelper';
-import { FiSend, FiUser, FiMessageSquare, FiClock, FiPlusCircle, FiCheck, FiX, FiTrash2, FiEdit2, FiArrowLeft, FiUserX, FiSearch } from 'react-icons/fi';
+import { FiSend, FiUser, FiMessageSquare, FiClock, FiPlusCircle, FiCheck, FiX, FiTrash2, FiEdit2, FiArrowLeft, FiUserX, FiSearch, FiMapPin, FiExternalLink, FiNavigation, FiBell, FiCalendar, FiUsers, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 
 const getDateDividerLabel = (dateString) => {
   if (!dateString) return '';
@@ -62,6 +64,22 @@ const DirectMessages = () => {
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState('');
 
+  // Location Picker State
+  const [showLocationPicker, setShowLocationPicker] = useState(false);
+  const [locationSearch, setLocationSearch] = useState('');
+  const [locationSuggestions, setLocationSuggestions] = useState([]);
+  const [searchingLocation, setSearchingLocation] = useState(false);
+  const [selectedLocation, setSelectedLocation] = useState(null);
+
+  // Pinned & Shared Hangout Plans State
+  const [pinnedPlans, setPinnedPlans] = useState([]);
+  const [pinnedIdx, setPinnedIdx] = useState(0);
+  const [myPlanIds, setMyPlanIds] = useState([]);
+  const [joiningPlanId, setJoiningPlanId] = useState(null);
+  const [nowTick, setNowTick] = useState(() => Date.now());
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const targetUserId = searchParams.get('userId');
   const messagesEndRef = useRef(null);
 
   const fetchChatsAndRequests = useCallback(async () => {
@@ -70,14 +88,23 @@ const DirectMessages = () => {
         chatService.getActiveChats(),
         chatService.getPendingRequests()
       ]);
-      setActiveChats(chats || []);
+      const loadedChats = chats || [];
+      setActiveChats(loadedChats);
       setPendingRequests(requests || []);
+
+      if (targetUserId) {
+        const matched = loadedChats.find((c) => c.user?._id === targetUserId);
+        if (matched) {
+          setActiveChat(matched);
+          setSearchParams({}, { replace: true });
+        }
+      }
     } catch (err) {
       console.error('Failed to fetch DMs or requests:', err);
     } finally {
       setLoadingChats(false);
     }
-  }, []);
+  }, [targetUserId, setSearchParams]);
 
   const fetchMessages = useCallback(async (otherUserId) => {
     setLoadingMessages(true);
@@ -169,15 +196,39 @@ const DirectMessages = () => {
     }
   }, []);
 
-  // Fetch messages when active chat changes
+  const fetchPlanContext = useCallback(async (otherUserId) => {
+    try {
+      const [sharedWithUser, mine] = await Promise.all([
+        otherUserId ? outingPlanService.getPlansWithUser(otherUserId) : Promise.resolve([]),
+        outingPlanService.getMyPlans(),
+      ]);
+      setPinnedPlans(sharedWithUser || []);
+      setPinnedIdx(0);
+      setMyPlanIds((mine || []).map((p) => p._id));
+    } catch (err) {
+      console.error('Failed to load pinned plans:', err);
+    }
+  }, []);
+
+  // Periodically tick current time so expired pinned plans vanish as soon as dateTime passes
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNowTick(Date.now());
+    }, 15000);
+    return () => clearInterval(timer);
+  }, []);
+
+  // Fetch messages & pinned plans when active chat changes
   useEffect(() => {
     if (activeChat) {
       fetchMessages(activeChat.user._id);
       handleMarkAsRead(activeChat.user._id);
+      fetchPlanContext(activeChat.user._id);
     } else {
       setMessages([]);
+      setPinnedPlans([]);
     }
-  }, [activeChat, fetchMessages, handleMarkAsRead]);
+  }, [activeChat, fetchMessages, handleMarkAsRead, fetchPlanContext]);
 
   // Socket listeners
   useEffect(() => {
@@ -188,6 +239,7 @@ const DirectMessages = () => {
     const messageUpdateEvent = `direct-message-updated-${user._id}`;
     const messageDeleteEvent = `direct-message-deleted-${user._id}`;
     const conversationDeleteEvent = `direct-conversation-deleted-${user._id}`;
+    const planUpdateEvent = `outing-plan-updated-${user._id}`;
 
     const handleNewMessage = (newMsg) => {
       // If the message is part of our active conversation
@@ -237,11 +289,18 @@ const DirectMessages = () => {
       }
     };
 
+    const handlePlanUpdate = () => {
+      if (activeChat?.user?._id) {
+        fetchPlanContext(activeChat.user._id);
+      }
+    };
+
     socket.on(messageEvent, handleNewMessage);
     socket.on(relationshipEvent, handleRelationshipUpdate);
     socket.on(messageUpdateEvent, handleMessageUpdate);
     socket.on(messageDeleteEvent, handleMessageDelete);
     socket.on(conversationDeleteEvent, handleConversationDelete);
+    socket.on(planUpdateEvent, handlePlanUpdate);
 
     return () => {
       socket.off(messageEvent, handleNewMessage);
@@ -249,8 +308,9 @@ const DirectMessages = () => {
       socket.off(messageUpdateEvent, handleMessageUpdate);
       socket.off(messageDeleteEvent, handleMessageDelete);
       socket.off(conversationDeleteEvent, handleConversationDelete);
+      socket.off(planUpdateEvent, handlePlanUpdate);
     };
-  }, [socket, user?._id, activeChat, fetchChatsAndRequests, handleMarkAsRead]);
+  }, [socket, user?._id, activeChat, fetchChatsAndRequests, handleMarkAsRead, fetchPlanContext]);
 
   // Auto-scroll chat
   useEffect(() => {
@@ -306,18 +366,89 @@ const DirectMessages = () => {
     }
   };
 
+  const handleLocationLookup = async (queryText) => {
+    const q = (queryText ?? locationSearch).trim();
+    if (!q) {
+      setLocationSuggestions([]);
+      return;
+    }
+    try {
+      setSearchingLocation(true);
+      const data = await placeService.getAutocompleteSuggestions(q);
+      setLocationSuggestions(data?.suggestions || []);
+    } catch {
+      setLocationSuggestions([]);
+    } finally {
+      setSearchingLocation(false);
+    }
+  };
+
+  const handleUseCurrentGps = () => {
+    if (!navigator.geolocation) {
+      toast.error('Geolocation is not supported by your browser');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        setSelectedLocation({
+          name: 'My Current Location',
+          address: `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`,
+          lat: latitude,
+          lng: longitude,
+        });
+        setShowLocationPicker(false);
+        setLocationSearch('');
+        setLocationSuggestions([]);
+      },
+      () => {
+        toast.error('Unable to access your current location');
+      }
+    );
+  };
+
+  const handleJoinSharedPlan = async (sharedPlan) => {
+    const planKey = sharedPlan?.planId || sharedPlan?.placeName;
+    try {
+      setJoiningPlanId(planKey);
+      const joined = await outingPlanService.joinSharedPlan(sharedPlan.planId || 'copy', {
+        placeName: sharedPlan.placeName,
+        address: sharedPlan.address,
+        lat: sharedPlan.lat,
+        lng: sharedPlan.lng,
+        mapsUrl: sharedPlan.mapsUrl,
+        dateTime: sharedPlan.dateTime,
+        remindAt: sharedPlan.remindAt,
+        notes: sharedPlan.notes,
+      });
+      setMyPlanIds((prev) => Array.from(new Set([...prev, joined._id, sharedPlan.planId].filter(Boolean))));
+      if (activeChat?.user?._id) {
+        fetchPlanContext(activeChat.user._id);
+      }
+      toast.success('Notification set & added to your dashboard!');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to add shared plan notification');
+    } finally {
+      setJoiningPlanId(null);
+    }
+  };
+
   const handleSendMessage = async () => {
-    if (!messageInput.trim() || !activeChat) return;
+    if ((!messageInput.trim() && !selectedLocation) || !activeChat) return;
     const targetUserId = activeChat.user._id;
     const contentToSend = messageInput.trim();
+    const locationToSend = selectedLocation;
     setMessageInput(''); // Clear immediately for snappy UX
+    setSelectedLocation(null);
+    setShowLocationPicker(false);
 
     try {
-      const response = await chatService.sendMessage(targetUserId, contentToSend);
+      await chatService.sendMessage(targetUserId, contentToSend, locationToSend);
       // Local socket listener will append and refresh chats list
     } catch (err) {
       toast.error('Failed to send message');
       setMessageInput(contentToSend); // Restore text on failure
+      setSelectedLocation(locationToSend);
     }
   };
 
@@ -634,6 +765,91 @@ const DirectMessages = () => {
               </div>
             </div>
 
+            {/* Pinned Hangout Plan Banner (Directly below user's name, fixed above messages) */}
+            {(() => {
+              const activePinnedPlans = pinnedPlans.filter(
+                (p) => p?.dateTime && new Date(p.dateTime).getTime() > nowTick
+              );
+              if (activePinnedPlans.length === 0) return null;
+
+              const safeIdx = Math.min(pinnedIdx, activePinnedPlans.length - 1);
+              const pinned = activePinnedPlans[safeIdx];
+              const taggedNames = (pinned.members || [])
+                .map((m) => m.username)
+                .filter(Boolean);
+
+              return (
+                <div className="px-3 sm:px-6 py-2.5 border-b border-primary-500/20 bg-primary-500/10 flex-shrink-0">
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                      <span className="text-sm flex-shrink-0 mt-0.5" title="Pinned Hangout Plan">📌</span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-primary-300">
+                            Pinned Plan
+                          </span>
+                          <span className="text-xs font-bold text-white truncate">
+                            {pinned.placeName}
+                          </span>
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 font-semibold">
+                            {pinned.reminderSent ? '🔔 Notified' : '🔔 Reminder Set'}
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-white/65 mt-0.5">
+                          <span>
+                            ⏰ {new Date(pinned.dateTime).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+                          </span>
+                          {pinned.address && (
+                            <span className="truncate max-w-[220px]">📍 {pinned.address}</span>
+                          )}
+                          {taggedNames.length > 0 && (
+                            <span className="text-primary-200/80 flex items-center gap-1">
+                              <FiUsers size={11} />
+                              {taggedNames.map((u) => `@${u}`).join(', ')}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 flex-shrink-0">
+                      {activePinnedPlans.length > 1 && (
+                        <div className="flex items-center gap-1 bg-dark-900/60 border border-white/10 rounded-lg px-1.5 py-0.5 text-[11px] text-white/75">
+                          <button
+                            type="button"
+                            onClick={() => setPinnedIdx((prev) => (prev - 1 + activePinnedPlans.length) % activePinnedPlans.length)}
+                            className="p-0.5 hover:text-white cursor-pointer"
+                            title="Previous pinned plan"
+                          >
+                            <FiChevronLeft size={13} />
+                          </button>
+                          <span className="font-mono text-[10px]">{safeIdx + 1}/{activePinnedPlans.length}</span>
+                          <button
+                            type="button"
+                            onClick={() => setPinnedIdx((prev) => (prev + 1) % activePinnedPlans.length)}
+                            className="p-0.5 hover:text-white cursor-pointer"
+                            title="Next pinned plan"
+                          >
+                            <FiChevronRight size={13} />
+                          </button>
+                        </div>
+                      )}
+                      {pinned.mapsLink && (
+                        <a
+                          href={pinned.mapsLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-2.5 py-1 rounded-lg bg-primary-500/25 hover:bg-primary-500/40 border border-primary-500/30 text-primary-200 text-[11px] font-semibold flex items-center gap-1 transition-colors"
+                        >
+                          Maps <FiExternalLink size={10} />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
             {/* Messages Area */}
             <div className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-3 sm:space-y-4">
               {loadingMessages ? (
@@ -724,12 +940,120 @@ const DirectMessages = () => {
                           ) : (() => {
                             const roomMatch = msg.content.match(/\/room\/([a-fA-F0-9]{24})/);
                             const roomId = roomMatch ? roomMatch[1] : null;
+                            const loc = msg.location;
+                            const hasLoc = Boolean(loc && (loc.mapsUrl || loc.name || loc.address || (loc.lat != null && loc.lng != null)));
+                            const hasCoords = hasLoc && loc.lat != null && loc.lng != null;
+                            const osmEmbedUrl = hasCoords
+                              ? `https://www.openstreetmap.org/export/embed.html?bbox=${loc.lng - 0.006}%2C${loc.lat - 0.004}%2C${loc.lng + 0.006}%2C${loc.lat + 0.004}&layer=mapnik&marker=${loc.lat}%2C${loc.lng}`
+                              : null;
+                            const directionsUrl = hasCoords
+                              ? `https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lng}`
+                              : loc?.mapsUrl;
+
+                            const sp = msg.sharedPlan;
+                            const hasSharedPlan = Boolean(sp && sp.placeName);
+                            const isPlanSetForMe = Boolean(sp?.planId && myPlanIds.includes(sp.planId));
+                            const spKey = sp?.planId || sp?.placeName;
 
                             return (
                               <div>
                                 <span>{msg.content}</span>
                                 {msg.isEdited && (
                                   <span className="text-[9px] text-white/20 italic ml-1.5 font-normal" title="Edited message">(edited)</span>
+                                )}
+                                {hasSharedPlan && (
+                                  <div className="mt-2.5 p-3 rounded-xl border border-primary-500/30 bg-dark-900/75 space-y-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-[10px] font-bold uppercase tracking-wider text-primary-300 flex items-center gap-1">
+                                        <FiCalendar size={11} /> Shared Plan Notification
+                                      </span>
+                                      {sp.mapsUrl && (
+                                        <a
+                                          href={sp.mapsUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="text-[11px] text-emerald-400 hover:underline font-semibold flex items-center gap-1"
+                                        >
+                                          Maps <FiExternalLink size={10} />
+                                        </a>
+                                      )}
+                                    </div>
+                                    <p className="text-xs sm:text-sm font-bold text-white">{sp.placeName}</p>
+                                    {sp.address && (
+                                      <p className="text-[11px] text-white/55 flex items-center gap-1">
+                                        <FiMapPin size={11} className="text-primary-400 flex-shrink-0" />
+                                        <span>{sp.address}</span>
+                                      </p>
+                                    )}
+                                    {sp.dateTime && (
+                                      <p className="text-[11px] text-white/75 flex items-center gap-1">
+                                        <FiClock size={11} className="text-accent-400 flex-shrink-0" />
+                                        <span>
+                                          {new Date(sp.dateTime).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+                                        </span>
+                                      </p>
+                                    )}
+                                    {sp.notes && (
+                                      <p className="text-[11px] text-white/60 italic">&ldquo;{sp.notes}&rdquo;</p>
+                                    )}
+                                    {sp.taggedUsers && sp.taggedUsers.length > 0 && (
+                                      <p className="text-[10px] text-primary-200/80 flex items-center gap-1 flex-wrap">
+                                        <FiUsers size={11} />
+                                        <span>With: {sp.taggedUsers.map((u) => `@${u.username}`).filter(Boolean).join(', ')}</span>
+                                      </p>
+                                    )}
+                                    <div className="pt-1">
+                                      {isPlanSetForMe ? (
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-semibold">
+                                          <FiCheck size={12} /> Notification Set on Your Dashboard
+                                        </span>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleJoinSharedPlan(sp)}
+                                          disabled={joiningPlanId === spKey}
+                                          className="w-full py-1.5 px-3 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                                        >
+                                          <FiBell size={12} />
+                                          {joiningPlanId === spKey ? 'Setting Notification...' : 'Set This Notification on My Dashboard'}
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
+                                {hasLoc && (
+                                  <div className="mt-2.5 rounded-xl overflow-hidden border border-white/10 bg-dark-900/70">
+                                    {osmEmbedUrl && (
+                                      <iframe
+                                        title={`Map for ${loc.name || 'shared location'}`}
+                                        src={osmEmbedUrl}
+                                        className="w-full h-36 border-0"
+                                        loading="lazy"
+                                      />
+                                    )}
+                                    <div className="p-2.5 flex items-center justify-between gap-3">
+                                      <div className="min-w-0">
+                                        <p className="text-xs font-semibold text-white flex items-center gap-1.5 truncate">
+                                          <FiMapPin size={12} className="text-primary-400 flex-shrink-0" />
+                                          <span className="truncate">{loc.name || 'Meeting Location'}</span>
+                                        </p>
+                                        {loc.address && (
+                                          <p className="text-[10px] text-white/50 truncate mt-0.5">{loc.address}</p>
+                                        )}
+                                      </div>
+                                      {directionsUrl && (
+                                        <a
+                                          href={directionsUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="px-2.5 py-1.5 rounded-lg bg-primary-500 hover:bg-primary-600 text-white text-[11px] font-semibold flex items-center gap-1 flex-shrink-0 transition-colors"
+                                        >
+                                          <FiNavigation size={11} />
+                                          Maps <FiExternalLink size={10} />
+                                        </a>
+                                      )}
+                                    </div>
+                                  </div>
                                 )}
                                 {roomId && (
                                   <div className="mt-2.5 pt-2 border-t border-white/10 flex items-center justify-between gap-3">
@@ -761,8 +1085,146 @@ const DirectMessages = () => {
             </div>
 
             {/* Input Form */}
-            <div className="p-2.5 sm:p-4 border-t border-white/5 bg-dark-950/40 flex-shrink-0">
+            <div className="p-2.5 sm:p-4 border-t border-white/5 bg-dark-950/40 flex-shrink-0 space-y-2.5">
+              {/* Location Picker Popover */}
+              {showLocationPicker && (
+                <div className="max-w-4xl mx-auto p-3 rounded-xl bg-dark-900 border border-white/10 shadow-xl space-y-2.5 animate-fade-in">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-white flex items-center gap-1.5">
+                      <FiMapPin size={13} className="text-primary-400" />
+                      Attach Meeting Map Location
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShowLocationPicker(false)}
+                      className="text-white/40 hover:text-white p-0.5 cursor-pointer"
+                    >
+                      <FiX size={15} />
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <input
+                      type="text"
+                      placeholder="Search place or area (e.g. Kailash Lassi, Dombivli East)..."
+                      value={locationSearch}
+                      onChange={(e) => {
+                        setLocationSearch(e.target.value);
+                        if (e.target.value.trim().length >= 3) {
+                          handleLocationLookup(e.target.value);
+                        } else {
+                          setLocationSuggestions([]);
+                        }
+                      }}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleLocationLookup(locationSearch);
+                        }
+                      }}
+                      className="flex-1 min-w-[200px] bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-xs text-white placeholder-white/30 focus:outline-none focus:border-primary-500/40"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleLocationLookup(locationSearch)}
+                      className="px-3 py-2 rounded-lg bg-primary-500/20 border border-primary-500/30 text-primary-300 hover:bg-primary-500/30 text-xs font-semibold cursor-pointer"
+                    >
+                      {searchingLocation ? 'Searching...' : 'Find'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleUseCurrentGps}
+                      className="px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white/75 hover:bg-white/10 text-xs font-semibold flex items-center gap-1 cursor-pointer"
+                    >
+                      <FiNavigation size={12} /> My GPS
+                    </button>
+                  </div>
+
+                  {locationSuggestions.length > 0 && (
+                    <div className="max-h-40 overflow-y-auto space-y-1">
+                      {locationSuggestions.map((s) => (
+                        <button
+                          key={s.placeId}
+                          type="button"
+                          onClick={() => {
+                            setSelectedLocation({
+                              name: s.name || s.formatted?.split(',')[0] || locationSearch.trim(),
+                              address: s.formatted || '',
+                              lat: s.lat,
+                              lng: s.lon,
+                            });
+                            setShowLocationPicker(false);
+                            setLocationSearch('');
+                            setLocationSuggestions([]);
+                          }}
+                          className="w-full text-left px-3 py-2 rounded-lg bg-white/5 hover:bg-primary-500/15 border border-white/5 text-xs text-white/85 flex items-start gap-2 transition-colors cursor-pointer"
+                        >
+                          <FiMapPin size={13} className="text-primary-400 mt-0.5 flex-shrink-0" />
+                          <div className="min-w-0">
+                            <p className="font-semibold truncate">{s.name || s.formatted}</p>
+                            {s.formatted && <p className="text-[10px] text-white/45 truncate">{s.formatted}</p>}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {locationSearch.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedLocation({
+                          name: locationSearch.trim(),
+                          address: locationSearch.trim(),
+                          lat: null,
+                          lng: null,
+                        });
+                        setShowLocationPicker(false);
+                        setLocationSearch('');
+                        setLocationSuggestions([]);
+                      }}
+                      className="w-full text-left px-3 py-2 rounded-lg bg-accent-500/10 hover:bg-accent-500/20 border border-accent-500/20 text-xs text-accent-300 font-medium cursor-pointer"
+                    >
+                      📍 Attach &ldquo;{locationSearch.trim()}&rdquo; as Google Maps link
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {/* Selected Location Preview Chip */}
+              {selectedLocation && (
+                <div className="max-w-4xl mx-auto flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-primary-500/15 border border-primary-500/25 text-xs text-primary-200">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <FiMapPin size={14} className="text-primary-400 flex-shrink-0" />
+                    <span className="font-semibold truncate">{selectedLocation.name}</span>
+                    {selectedLocation.address && selectedLocation.address !== selectedLocation.name && (
+                      <span className="text-white/50 truncate hidden sm:inline">· {selectedLocation.address}</span>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedLocation(null)}
+                    className="text-white/60 hover:text-white p-0.5 cursor-pointer flex-shrink-0"
+                    title="Remove attached location"
+                  >
+                    <FiX size={14} />
+                  </button>
+                </div>
+              )}
+
               <div className="flex gap-2 max-w-4xl mx-auto items-center">
+                <button
+                  type="button"
+                  onClick={() => setShowLocationPicker((prev) => !prev)}
+                  className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl border flex items-center justify-center transition-all cursor-pointer flex-shrink-0 ${
+                    showLocationPicker || selectedLocation
+                      ? 'bg-primary-500/25 border-primary-500/40 text-primary-300'
+                      : 'bg-white/5 border-white/10 text-white/60 hover:text-white hover:bg-white/10'
+                  }`}
+                  title="Attach meeting map location"
+                >
+                  <FiMapPin size={16} />
+                </button>
                 <input
                   type="text"
                   placeholder={`Message ${activeChat.user.username}...`}
@@ -776,7 +1238,7 @@ const DirectMessages = () => {
                 />
                 <button
                   onClick={handleSendMessage}
-                  disabled={!messageInput.trim()}
+                  disabled={!messageInput.trim() && !selectedLocation}
                   className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-primary-500/25 border border-primary-500/25 flex items-center justify-center
                              text-primary-300 hover:bg-primary-500/40 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer flex-shrink-0"
                 >

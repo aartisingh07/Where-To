@@ -41,8 +41,8 @@ export const chatService = {
     return response.data;
   },
 
-  sendMessage: async (otherUserId, content) => {
-    const response = await api.post(`/chats/messages/${otherUserId}`, { content });
+  sendMessage: async (otherUserId, content, location = null) => {
+    const response = await api.post(`/chats/messages/${otherUserId}`, { content, location });
     return response.data;
   },
 
