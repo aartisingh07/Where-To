@@ -1,21 +1,24 @@
 import PomodoroTimer from './PomodoroTimer';
 import TodoList from './TodoList';
 
-const StudyLounge = ({ socket, roomId, isHost }) => {
+const StudyLounge = ({ socket, roomId }) => {
   return (
-    <div className="flex-1 flex flex-col p-6 overflow-y-auto max-w-5xl mx-auto w-full justify-start pt-8">
-      <div className="text-center mb-8 flex-shrink-0">
-        <h2 className="font-display font-bold text-2xl text-white mb-2">📚 Study Lounge</h2>
-        <p className="text-white/40 text-sm">
-          Run Pomodoro cycles together with your squad and check off your study goals.
+    <div className="flex-1 flex flex-col p-6 md:p-8 overflow-y-auto max-w-5xl mx-auto w-full justify-start animate-fade-in">
+      <div className="border-b border-hairline pb-5 mb-8 flex-shrink-0">
+        <span className="editorial-kicker block mb-1.5">Quiet Table</span>
+        <h2 className="font-serif font-semibold text-2xl sm:text-3xl text-ink mb-1">
+          Study Lounge
+        </h2>
+        <p className="text-ink-secondary text-sm max-w-xl">
+          Sync your Pomodoro blocks with the room while keeping your own task ledger beside it.
         </p>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-8 items-start justify-center">
-        <div className="flex-1 flex justify-center w-full">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+        <div className="w-full">
           <PomodoroTimer socket={socket} roomId={roomId} />
         </div>
-        <div className="flex-1 flex justify-center w-full">
+        <div className="w-full">
           <TodoList />
         </div>
       </div>

@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
 import useGeolocation from '../../hooks/useGeolocation';
-import { FiMapPin, FiCompass, FiUsers, FiCheckCircle } from 'react-icons/fi';
+import { MapPin, Users, CheckCircle2 } from 'lucide-react';
 import { toast } from 'react-toastify';
 
 const MOODS = [
-  { id: 'chill', label: 'Chill 🌳' },
-  { id: 'foodie', label: 'Foodie 🍔' },
-  { id: 'adventure', label: 'Adventure 🏂' },
-  { id: 'romantic', label: 'Romantic 🌅' },
-  { id: 'study', label: 'Study 📚' },
+  { id: 'chill', label: 'Chill' },
+  { id: 'foodie', label: 'Foodie' },
+  { id: 'adventure', label: 'Adventure' },
+  { id: 'romantic', label: 'Romantic' },
+  { id: 'study', label: 'Study' },
 ];
 
 const OutingFilters = ({ socket, roomId, isHost, submissions = [], onFindPlaces }) => {
@@ -20,10 +20,9 @@ const OutingFilters = ({ socket, roomId, isHost, submissions = [], onFindPlaces 
     diet: 'any',
     foodType: 'any',
     budget: 'any',
-    adventureType: 'any'
+    adventureType: 'any',
   });
 
-  // Automatically fetch location on mount
   useEffect(() => {
     getLocation();
   }, []);
@@ -46,46 +45,45 @@ const OutingFilters = ({ socket, roomId, isHost, submissions = [], onFindPlaces 
     });
 
     setSubmitted(true);
-    toast.success('Your preferences submitted! 📍');
+    toast.success('Preferences shared.');
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto flex flex-col md:flex-row gap-6 animate-slide-up pb-8">
-      {/* 1. Selection & Submission Panel */}
-      <div className="flex-1 glass-card p-6 border-white/5">
-        <h3 className="font-display font-semibold text-white text-base mb-6 flex items-center gap-2">
-          <FiMapPin className="text-primary-400" /> Set Your Preference
-        </h3>
+    <div className="w-full max-w-4xl mx-auto flex flex-col md:flex-row gap-6 animate-fade-in pb-8">
+      {/* 1. Preference Form */}
+      <div className="flex-1 editorial-card p-6">
+        <div className="flex items-center gap-2 pb-3 mb-5 border-b border-hairline">
+          <MapPin size={16} strokeWidth={1.5} className="text-terracotta" />
+          <h3 className="font-serif font-semibold text-ink text-lg">Your Starting Spot &amp; Mood</h3>
+        </div>
 
         <div className="space-y-5">
-          {/* Location Status */}
+          {/* Coordinates */}
           <div>
-            <label className="block text-white/40 text-xs font-semibold uppercase tracking-wider mb-2">
-              Your Coordinates
-            </label>
-            <div className="flex items-center gap-3 bg-white/3 rounded-xl p-3 border border-white/5">
+            <label className="block editorial-kicker mb-2">Your Coordinates</label>
+            <div className="flex items-center gap-3 bg-surface-alt rounded-[6px] p-3 border border-hairline">
               {geoLoading ? (
-                <div className="flex items-center gap-2 text-xs text-white/45">
-                  <div className="w-4 h-4 border border-white/30 border-t-primary-500 rounded-full animate-spin" />
-                  <span>Acquiring location...</span>
+                <div className="flex items-center gap-2 text-xs text-ink-secondary">
+                  <div className="w-3.5 h-3.5 border-2 border-hairline-strong border-t-terracotta rounded-full animate-spin" />
+                  <span>Finding your location...</span>
                 </div>
               ) : location.lat ? (
                 <div className="flex items-center justify-between w-full">
-                  <span className="text-xs text-neon-green flex items-center gap-1.5 font-medium">
-                    <FiCheckCircle /> Location Acquired
+                  <span className="text-xs text-olive flex items-center gap-1.5 font-semibold">
+                    <CheckCircle2 size={14} strokeWidth={1.5} /> Location Ready
                   </span>
-                  <span className="text-[10px] text-white/30 font-mono">
+                  <span className="text-[11px] text-ink-muted font-mono">
                     {location.lat.toFixed(4)}, {location.lng.toFixed(4)}
                   </span>
                 </div>
               ) : (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between w-full gap-2">
-                  <span className="text-xs text-red-400 leading-tight">
-                    {geoError || 'Location permissions needed.'}
+                  <span className="text-xs text-terracotta">
+                    {geoError || 'Location permission needed.'}
                   </span>
                   <button
                     onClick={getLocation}
-                    className="text-xs font-bold text-primary-400 hover:text-primary-300 underline text-left"
+                    className="text-xs font-semibold text-terracotta underline text-left cursor-pointer"
                   >
                     Grant Access
                   </button>
@@ -94,22 +92,20 @@ const OutingFilters = ({ socket, roomId, isHost, submissions = [], onFindPlaces 
             </div>
           </div>
 
-          {/* Mood Selector */}
+          {/* Mood */}
           <div>
-            <label className="block text-white/40 text-xs font-semibold uppercase tracking-wider mb-2">
-              Select Mood
-            </label>
+            <label className="block editorial-kicker mb-2">Vibe</label>
             <div className="flex flex-wrap gap-2">
               {MOODS.map((m) => (
                 <button
                   key={m.id}
                   disabled={submitted}
                   onClick={() => setMood(m.id)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all duration-200 cursor-pointer
-                    ${mood === m.id
-                      ? 'bg-primary-500/25 border-primary-500 text-primary-300'
-                      : 'bg-white/3 border-white/5 text-white/50 hover:bg-white/8'
-                    }`}
+                  className={`px-3.5 py-1.5 rounded-[4px] text-xs font-semibold border transition-colors cursor-pointer ${
+                    mood === m.id
+                      ? 'bg-terracotta-soft border-terracotta-border text-terracotta'
+                      : 'bg-surface-alt border-hairline text-ink-secondary hover:text-ink'
+                  }`}
                 >
                   {m.label}
                 </button>
@@ -117,59 +113,55 @@ const OutingFilters = ({ socket, roomId, isHost, submissions = [], onFindPlaces 
             </div>
           </div>
 
-          {/* Sub-Filters Panel (shown when Foodie or Adventure is selected) */}
+          {/* Sub-Filters */}
           {!submitted && mood === 'foodie' && (
-            <div className="bg-white/3 p-4 rounded-xl border border-white/5 space-y-4 animate-slide-up">
-              <p className="text-[10px] uppercase font-bold text-white/40 tracking-wider">Customize Foodie Vibe</p>
-              
+            <div className="bg-surface-alt p-4 rounded-[6px] border border-hairline space-y-4">
+              <p className="editorial-kicker">Foodie Preferences</p>
               <div className="grid grid-cols-2 gap-3">
-                {/* Diet */}
                 <div>
-                  <label className="block text-white/30 text-[10px] mb-1 font-semibold">Diet Preference</label>
+                  <label className="block text-ink-muted text-[11px] mb-1 font-medium">Diet</label>
                   <select
                     value={subFilters.diet}
-                    onChange={(e) => setSubFilters(prev => ({ ...prev, diet: e.target.value }))}
-                    className="w-full bg-dark-900 border border-white/10 text-white/80 rounded-lg p-1.5 text-xs focus:outline-none focus:border-primary-500 cursor-pointer"
+                    onChange={(e) => setSubFilters((prev) => ({ ...prev, diet: e.target.value }))}
+                    className="input-field !py-1.5 text-xs cursor-pointer"
                   >
-                    <option value="any">🍔 Any Food</option>
-                    <option value="veg">🥗 Veg Only</option>
+                    <option value="any">Any Food</option>
+                    <option value="veg">Veg Only</option>
                   </select>
                 </div>
-
-                {/* Food Type */}
                 <div>
-                  <label className="block text-white/30 text-[10px] mb-1 font-semibold">Food Category</label>
+                  <label className="block text-ink-muted text-[11px] mb-1 font-medium">Style</label>
                   <select
                     value={subFilters.foodType}
-                    onChange={(e) => setSubFilters(prev => ({ ...prev, foodType: e.target.value }))}
-                    className="w-full bg-dark-900 border border-white/10 text-white/80 rounded-lg p-1.5 text-xs focus:outline-none focus:border-primary-500 cursor-pointer"
+                    onChange={(e) => setSubFilters((prev) => ({ ...prev, foodType: e.target.value }))}
+                    className="input-field !py-1.5 text-xs cursor-pointer"
                   >
-                    <option value="any">🍽️ All Options</option>
-                    <option value="junk_food">🍟 Junk Food</option>
-                    <option value="cuisine">🍷 Fine Dining</option>
-                    <option value="food_cart">🚚 Street Carts / Trucks</option>
+                    <option value="any">All Options</option>
+                    <option value="junk_food">Quick Bites</option>
+                    <option value="cuisine">Sit-down Dining</option>
+                    <option value="food_cart">Street Carts</option>
                   </select>
                 </div>
               </div>
 
-              {/* Budget selector */}
               <div>
-                <label className="block text-white/30 text-[10px] mb-1.5 font-semibold">Budget Category</label>
+                <label className="block text-ink-muted text-[11px] mb-1.5 font-medium">Budget</label>
                 <div className="flex gap-2">
                   {[
-                    { id: 'any', label: 'All' },
-                    { id: 'cheap', label: '$ (Cheap)' },
-                    { id: 'moderate', label: '$$ (Mod)' },
-                    { id: 'expensive', label: '$$$ (Prem)' }
-                  ].map(opt => (
+                    { id: 'any', label: 'Any' },
+                    { id: 'cheap', label: '$' },
+                    { id: 'moderate', label: '$$' },
+                    { id: 'expensive', label: '$$$' },
+                  ].map((opt) => (
                     <button
                       key={opt.id}
                       type="button"
-                      onClick={() => setSubFilters(prev => ({ ...prev, budget: opt.id }))}
-                      className={`flex-1 py-1 rounded-lg text-[10px] font-semibold border transition-all cursor-pointer
-                        ${subFilters.budget === opt.id
-                          ? 'bg-primary-500/25 border-primary-500 text-primary-300'
-                          : 'bg-white/3 border-white/5 text-white/50 hover:bg-white/8'}`}
+                      onClick={() => setSubFilters((prev) => ({ ...prev, budget: opt.id }))}
+                      className={`flex-1 py-1.5 rounded-[4px] text-xs font-semibold border transition-colors cursor-pointer ${
+                        subFilters.budget === opt.id
+                          ? 'bg-olive-soft border-olive-border text-olive'
+                          : 'bg-surface border-hairline text-ink-secondary hover:text-ink'
+                      }`}
                     >
                       {opt.label}
                     </button>
@@ -180,30 +172,27 @@ const OutingFilters = ({ socket, roomId, isHost, submissions = [], onFindPlaces 
           )}
 
           {!submitted && mood === 'adventure' && (
-            <div className="bg-white/3 p-4 rounded-xl border border-white/5 space-y-3 animate-slide-up">
-              <p className="text-[10px] uppercase font-bold text-white/40 tracking-wider">Customize Adventure Vibe</p>
-              <div>
-                <label className="block text-white/30 text-[10px] mb-1.5 font-semibold">Adventure Category</label>
-                <select
-                  value={subFilters.adventureType}
-                  onChange={(e) => setSubFilters(prev => ({ ...prev, adventureType: e.target.value }))}
-                  className="w-full bg-dark-900 border border-white/10 text-white/80 rounded-lg p-2 text-xs focus:outline-none focus:border-primary-500 cursor-pointer"
-                >
-                  <option value="any">🧗 Any Adventure</option>
-                  <option value="nature">🌳 Nature & Forests</option>
-                  <option value="beach">🌊 Beaches & Water bodies</option>
-                  <option value="mountains">🏔️ Mountain Peaks</option>
-                  <option value="sports">⚽ Sports Centers</option>
-                </select>
-              </div>
+            <div className="bg-surface-alt p-4 rounded-[6px] border border-hairline space-y-2">
+              <p className="editorial-kicker">Adventure Type</p>
+              <select
+                value={subFilters.adventureType}
+                onChange={(e) => setSubFilters((prev) => ({ ...prev, adventureType: e.target.value }))}
+                className="input-field !py-2 text-xs cursor-pointer"
+              >
+                <option value="any">Any Adventure</option>
+                <option value="nature">Nature &amp; Forests</option>
+                <option value="beach">Beaches &amp; Water</option>
+                <option value="mountains">Mountain Peaks</option>
+                <option value="sports">Sports &amp; Turf</option>
+              </select>
             </div>
           )}
 
           {/* Distance Slider */}
           <div>
             <div className="flex justify-between text-xs font-semibold mb-2">
-              <span className="text-white/40 uppercase tracking-wider">Search Radius</span>
-              <span className="text-primary-300">{(distance / 1000).toFixed(1)} km</span>
+              <span className="editorial-kicker">Search Radius</span>
+              <span className="text-terracotta font-mono">{(distance / 1000).toFixed(1)} km</span>
             </div>
             <input
               type="range"
@@ -213,61 +202,61 @@ const OutingFilters = ({ socket, roomId, isHost, submissions = [], onFindPlaces 
               disabled={submitted}
               value={distance}
               onChange={(e) => setDistance(Number(e.target.value))}
-              className="w-full h-1 bg-white/10 rounded-lg appearance-none cursor-pointer accent-primary-500"
+              className="w-full h-1.5 bg-surface-alt rounded-sm appearance-none cursor-pointer accent-terracotta"
             />
           </div>
 
-          {/* Submit preferences */}
           <button
             onClick={handleSubPreference}
             disabled={submitted || geoLoading || !location.lat}
-            className="w-full btn-primary py-2.5 rounded-xl text-xs font-bold"
+            className="w-full btn-primary py-2.5 text-xs"
           >
-            {submitted ? 'Preferences Logged' : 'Submit Preference'}
+            {submitted ? 'Preferences Submitted' : 'Submit My Spot'}
           </button>
         </div>
       </div>
 
-      {/* 2. Group Submission Progress */}
-      <div className="w-full md:w-80 glass-card p-6 border-white/5 flex flex-col justify-between">
+      {/* 2. Squad Submission Status */}
+      <div className="w-full md:w-80 editorial-card p-6 flex flex-col justify-between">
         <div>
-          <h3 className="font-display font-semibold text-white text-base mb-6 flex items-center gap-2">
-            <FiUsers className="text-primary-400" /> Group Status
-          </h3>
+          <div className="flex items-center gap-2 pb-3 mb-4 border-b border-hairline">
+            <Users size={16} strokeWidth={1.5} className="text-olive" />
+            <h3 className="font-serif font-semibold text-ink text-lg">Squad Check-In</h3>
+          </div>
 
-          <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
             {submissions.length === 0 ? (
-              <p className="text-white/20 text-xs italic">Waiting for submissions...</p>
+              <p className="text-ink-muted text-xs italic py-4">Waiting for friends to drop their spots...</p>
             ) : (
               submissions.map((sub) => (
-                <div key={sub.userId} className="flex items-center justify-between p-2 rounded-lg bg-white/2 border border-white/3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-full bg-primary-500/10 flex items-center justify-center text-[10px] font-bold text-white uppercase">
+                <div
+                  key={sub.userId}
+                  className="flex items-center justify-between p-2.5 rounded-[6px] bg-surface-alt border border-hairline"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <div className="w-6 h-6 rounded-full bg-olive-soft border border-olive-border flex items-center justify-center text-[10px] font-semibold text-olive uppercase">
                       {(sub.username || 'U')[0]}
                     </div>
-                    <span className="text-xs text-white/70 font-medium truncate max-w-[120px]">{sub.username || 'Squad Member'}</span>
+                    <span className="text-xs text-ink font-medium truncate">{sub.username || 'Friend'}</span>
                   </div>
-                  <span className="text-[10px] bg-neon-green/10 text-neon-green px-2 py-0.5 rounded-full font-bold">
-                    Acquired
-                  </span>
+                  <span className="badge-olive">Ready</span>
                 </div>
               ))
             )}
           </div>
         </div>
 
-        {/* Host controls */}
         {isHost && (
-          <div className="border-t border-white/5 pt-4 mt-6">
+          <div className="border-t border-hairline pt-4 mt-6">
             <button
               onClick={onFindPlaces}
               disabled={submissions.length === 0}
-              className="w-full btn-primary py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-neon-green to-emerald-500 hover:from-neon-green hover:to-emerald-600 hover:shadow-glow-green text-white disabled:opacity-40 disabled:cursor-not-allowed"
+              className="w-full btn-olive py-2.5 text-xs"
             >
-              Aggregate Midpoint & Search
+              Find Midpoint &amp; Spots
             </button>
-            <p className="text-[10px] text-white/20 text-center mt-2 leading-tight">
-              Combines everyone's location to search places fair to all.
+            <p className="text-[11px] text-ink-muted text-center mt-2 leading-tight">
+              Finds the central spot fair to everyone checked in.
             </p>
           </div>
         )}

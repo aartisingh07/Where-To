@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { FiPlus, FiTrash2, FiCheck } from 'react-icons/fi';
+import { Plus, Trash2, Check, ListChecks } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const TodoList = () => {
@@ -41,9 +41,7 @@ const TodoList = () => {
   };
 
   const handleToggle = (id) => {
-    const updated = todos.map((t) =>
-      t.id === id ? { ...t, completed: !t.completed } : t
-    );
+    const updated = todos.map((t) => (t.id === id ? { ...t, completed: !t.completed } : t));
     saveTodos(updated);
   };
 
@@ -52,77 +50,83 @@ const TodoList = () => {
     saveTodos(filtered);
   };
 
+  const remaining = todos.filter((t) => !t.completed).length;
+
   return (
-    <div className="glass-card p-6 w-full max-w-sm mx-auto flex flex-col justify-start min-h-[350px] relative">
-      <div className="flex items-center gap-1.5 mb-4 border-b border-white/5 pb-3 justify-between">
-        <h3 className="font-display font-semibold text-white text-sm">📝 Personal Tasks</h3>
-        <span className="text-[10px] bg-white/5 px-2 py-0.5 rounded-full text-white/40">
-          {todos.filter((t) => !t.completed).length} remaining
-        </span>
+    <div className="editorial-card p-6 sm:p-7 w-full max-w-sm mx-auto flex flex-col justify-start min-h-[380px]">
+      <div className="flex items-center justify-between mb-5 border-b border-hairline pb-3.5">
+        <div className="flex items-center gap-2">
+          <ListChecks size={15} strokeWidth={1.5} className="text-terracotta" />
+          <h3 className="font-serif font-semibold text-ink text-base">Personal Tasks</h3>
+        </div>
+        <span className="badge-neutral">{remaining} left</span>
       </div>
 
       {/* Task input */}
-      <div className="flex gap-2 mb-4">
+      <div className="flex gap-2 mb-5">
         <input
           type="text"
-          placeholder="What are you studying?"
+          placeholder="Add a goal for this block..."
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleAdd()}
           maxLength={80}
-          className="flex-1 bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-xs
-                     placeholder-white/25 focus:outline-none focus:border-primary-500/40 focus:bg-white/8
-                     transition-all"
+          className="input-field flex-1 py-2 text-xs"
         />
         <button
           onClick={handleAdd}
           disabled={!input.trim()}
-          className="w-8 h-8 rounded-xl bg-primary-500/20 border border-primary-500/25 flex items-center justify-center
-                     text-primary-300 hover:bg-primary-500 hover:text-white hover:border-transparent transition-all duration-200 disabled:opacity-30"
+          className="btn-primary px-3 py-2 flex-shrink-0"
+          aria-label="Add task"
         >
-          <FiPlus size={14} />
+          <Plus size={15} strokeWidth={1.75} />
         </button>
       </div>
 
       {/* List items */}
-      <div className="flex-1 overflow-y-auto space-y-2 max-h-[240px]">
+      <div className="flex-1 overflow-y-auto space-y-2 max-h-[260px]">
         {todos.length === 0 ? (
-          <p className="text-white/20 text-xs italic text-center py-8">No tasks yet. Plan your goals!</p>
+          <div className="editorial-card-alt py-10 px-4 text-center">
+            <p className="text-ink-muted text-xs italic">
+              Nothing listed yet. Jot down one thing to finish this round.
+            </p>
+          </div>
         ) : (
           todos.map((todo) => (
             <div
               key={todo.id}
-              className={`flex items-center justify-between p-2.5 rounded-xl border transition-all duration-200 group
-                ${todo.completed
-                  ? 'bg-white/1 border-white/3 text-white/30'
-                  : 'bg-white/3 border-white/5 text-white/80 hover:border-white/10'
-                }`}
+              className={`flex items-center justify-between p-2.5 rounded-md border transition-colors group ${
+                todo.completed
+                  ? 'bg-surface-alt/60 border-hairline text-ink-muted'
+                  : 'bg-surface border-hairline text-ink hover:border-hairline-strong'
+              }`}
             >
-              <div
+              <button
+                type="button"
                 onClick={() => handleToggle(todo.id)}
-                className="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0"
+                className="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0 text-left"
               >
-                {/* Custom check marker */}
                 <div
-                  className={`w-4 h-4 rounded border flex items-center justify-center transition-all duration-200
-                    ${todo.completed
-                      ? 'bg-neon-green border-neon-green text-black'
-                      : 'border-white/20 text-transparent hover:border-primary-500'
-                    }`}
+                  className={`w-4 h-4 rounded-sm border flex items-center justify-center transition-colors flex-shrink-0 ${
+                    todo.completed
+                      ? 'bg-olive border-olive text-onaccent'
+                      : 'border-hairline-strong text-transparent hover:border-terracotta'
+                  }`}
                 >
-                  <FiCheck size={10} className="stroke-[3]" />
+                  <Check size={10} strokeWidth={2.5} />
                 </div>
                 <span className={`text-xs truncate ${todo.completed ? 'line-through' : ''}`}>
                   {todo.text}
                 </span>
-              </div>
+              </button>
 
               <button
                 onClick={() => handleDelete(todo.id)}
-                className="text-white/20 hover:text-red-400 p-1 rounded transition-colors"
+                className="text-ink-muted hover:text-terracotta p-1 rounded-sm transition-colors flex-shrink-0"
                 title="Delete Task"
+                aria-label="Delete task"
               >
-                <FiTrash2 size={12} />
+                <Trash2 size={13} strokeWidth={1.5} />
               </button>
             </div>
           ))

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import { createContext, useContext, useState, useEffect } from 'react';
 
 const ThemeContext = createContext(null);
 
@@ -11,7 +11,10 @@ export const useTheme = () => {
 };
 
 export const ThemeProvider = ({ children }) => {
-  const [theme, setTheme] = useState(localStorage.getItem('whereto_theme') || 'dark');
+  // Default to Warm Linen editorial palette ('light'); optional warm espresso ('dark')
+  const [theme, setTheme] = useState(
+    localStorage.getItem('whereto_editorial_theme') || 'light'
+  );
 
   useEffect(() => {
     const root = window.document.documentElement;
@@ -22,7 +25,7 @@ export const ThemeProvider = ({ children }) => {
       root.classList.add('light');
       root.classList.remove('dark');
     }
-    localStorage.setItem('whereto_theme', theme);
+    localStorage.setItem('whereto_editorial_theme', theme);
   }, [theme]);
 
   const toggleTheme = () => {

@@ -1,29 +1,43 @@
 import { useState } from 'react';
-import { FiFilter, FiSearch } from 'react-icons/fi';
+import { SlidersHorizontal, Search, Sun, Flame, Sparkles, Award } from 'lucide-react';
 
 const GENRES = [
-  { id: 'action', label: 'Action 💥' },
-  { id: 'comedy', label: 'Comedy 😂' },
-  { id: 'romance', label: 'Romance 💖' },
-  { id: 'science_fiction', label: 'Sci-Fi 👽' },
-  { id: 'horror', label: 'Horror 👻' },
-  { id: 'drama', label: 'Drama 🎭' },
-  { id: 'animation', label: 'Anime/Toon 🦄' },
+  { id: 'action', label: 'Action' },
+  { id: 'comedy', label: 'Comedy' },
+  { id: 'romance', label: 'Romance' },
+  { id: 'science_fiction', label: 'Sci-Fi' },
+  { id: 'horror', label: 'Horror' },
+  { id: 'drama', label: 'Drama' },
+  { id: 'animation', label: 'Animation' },
 ];
 
 const MOODS = [
-  { id: 'feel-good', label: 'Feel-good', emoji: '☀️', desc: 'Chill, lighthearted, funny vibe' },
-  { id: 'intense', label: 'Intense', emoji: '🔥', desc: 'Thrilling, spooky, action-packed' },
-  { id: 'mind-bending', emoji: '🌀', label: 'Mind-bending', desc: 'Mysterious, sci-fi, twisty plots' },
-  { id: 'classic', label: 'Classics', emoji: '🏆', desc: 'Critically acclaimed masterpieces' },
+  { id: 'feel-good', label: 'Feel-good', desc: 'Lighthearted, warm, and easy to watch' },
+  { id: 'intense', label: 'Intense', desc: 'Thrilling, suspenseful, fast-paced' },
+  { id: 'mind-bending', label: 'Mind-bending', desc: 'Twisty plots and mysteries' },
+  { id: 'classic', label: 'Classics', desc: 'Critically acclaimed favorites' },
 ];
 
+const MoodIcon = ({ id }) => {
+  const props = { size: 16, strokeWidth: 1.5 };
+  switch (id) {
+    case 'feel-good':
+      return <Sun {...props} />;
+    case 'intense':
+      return <Flame {...props} />;
+    case 'mind-bending':
+      return <Sparkles {...props} />;
+    default:
+      return <Award {...props} />;
+  }
+};
+
 const LANGUAGES = [
-  { id: 'en', label: 'English 🇺🇸' },
-  { id: 'hi', label: 'Hindi 🇮🇳' },
-  { id: 'ko', label: 'Korean 🇰🇷' },
-  { id: 'es', label: 'Spanish 🇪🇸' },
-  { id: 'all', label: 'Any Language 🌐' },
+  { id: 'en', label: 'English' },
+  { id: 'hi', label: 'Hindi' },
+  { id: 'ko', label: 'Korean' },
+  { id: 'es', label: 'Spanish' },
+  { id: 'all', label: 'Any Language' },
 ];
 
 const MovieFilters = ({ onSearch, loading }) => {
@@ -33,9 +47,7 @@ const MovieFilters = ({ onSearch, loading }) => {
 
   const toggleGenre = (genreId) => {
     setSelectedGenres((prev) =>
-      prev.includes(genreId)
-        ? prev.filter((id) => id !== genreId)
-        : [...prev, genreId]
+      prev.includes(genreId) ? prev.filter((id) => id !== genreId) : [...prev, genreId]
     );
   };
 
@@ -48,18 +60,16 @@ const MovieFilters = ({ onSearch, loading }) => {
   };
 
   return (
-    <div className="glass-card p-6 w-full max-w-4xl mx-auto mb-8 animate-slide-up">
-      <div className="flex items-center gap-2 mb-6 border-b border-white/5 pb-3">
-        <FiFilter className="text-primary-400" />
-        <h3 className="font-display font-semibold text-white text-sm">Find Movies & Shows</h3>
+    <div className="editorial-card p-6 w-full mb-8 animate-fade-in">
+      <div className="flex items-center gap-2 mb-5 border-b border-hairline pb-3.5">
+        <SlidersHorizontal size={15} strokeWidth={1.5} className="text-terracotta" />
+        <h3 className="font-serif font-semibold text-ink text-base">Filter the Catalog</h3>
       </div>
 
       <div className="space-y-6">
         {/* 1. Genres */}
         <div>
-          <label className="block text-white/40 text-xs font-semibold uppercase tracking-wider mb-3">
-            Select Genres
-          </label>
+          <label className="editorial-kicker block mb-2.5">Genres</label>
           <div className="flex flex-wrap gap-2">
             {GENRES.map((genre) => {
               const active = selectedGenres.includes(genre.id);
@@ -67,11 +77,11 @@ const MovieFilters = ({ onSearch, loading }) => {
                 <button
                   key={genre.id}
                   onClick={() => toggleGenre(genre.id)}
-                  className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all duration-200
-                    ${active
-                      ? 'bg-primary-500/20 border-primary-500 text-primary-300 shadow-glow-purple-sm'
-                      : 'bg-white/5 border-white/10 text-white/50 hover:bg-white/10 hover:text-white'
-                    }`}
+                  className={`px-3 py-1.5 rounded-sm text-xs font-medium border transition-colors ${
+                    active
+                      ? 'bg-terracotta-soft border-terracotta text-terracotta'
+                      : 'bg-surface border-hairline text-ink-secondary hover:bg-surface-hover hover:text-ink'
+                  }`}
                 >
                   {genre.label}
                 </button>
@@ -84,26 +94,32 @@ const MovieFilters = ({ onSearch, loading }) => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {/* Moods Column */}
           <div className="md:col-span-2">
-            <label className="block text-white/40 text-xs font-semibold uppercase tracking-wider mb-3">
-              Vibe / Mood
-            </label>
-            <div className="grid grid-cols-2 gap-3">
+            <label className="editorial-kicker block mb-2.5">Mood</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {MOODS.map((mood) => {
                 const active = selectedMood === mood.id;
                 return (
                   <button
                     key={mood.id}
                     onClick={() => setSelectedMood(mood.id)}
-                    className={`p-3 text-left rounded-xl border transition-all duration-200 flex items-start gap-3
-                      ${active
-                        ? 'bg-primary-500/10 border-primary-500/50 text-white shadow-glow-purple-sm'
-                        : 'bg-white/3 border-white/5 text-white/60 hover:bg-white/5 hover:text-white'
-                      }`}
+                    className={`p-3 text-left rounded-md border transition-colors flex items-start gap-3 ${
+                      active
+                        ? 'bg-terracotta-soft border-terracotta text-ink'
+                        : 'bg-surface-alt/50 border-hairline text-ink-secondary hover:bg-surface hover:text-ink'
+                    }`}
                   >
-                    <span className="text-2xl mt-0.5">{mood.emoji}</span>
+                    <div
+                      className={`mt-0.5 flex-shrink-0 ${
+                        active ? 'text-terracotta' : 'text-ink-muted'
+                      }`}
+                    >
+                      <MoodIcon id={mood.id} />
+                    </div>
                     <div>
-                      <p className="text-xs font-bold">{mood.label}</p>
-                      <p className="text-[10px] text-white/35 leading-tight mt-0.5">{mood.desc}</p>
+                      <p className="text-xs font-semibold text-ink">{mood.label}</p>
+                      <p className="text-[11px] text-ink-secondary leading-snug mt-0.5">
+                        {mood.desc}
+                      </p>
                     </div>
                   </button>
                 );
@@ -113,21 +129,19 @@ const MovieFilters = ({ onSearch, loading }) => {
 
           {/* Language Column */}
           <div>
-            <label className="block text-white/40 text-xs font-semibold uppercase tracking-wider mb-3">
-              Language
-            </label>
-            <div className="space-y-2">
+            <label className="editorial-kicker block mb-2.5">Language</label>
+            <div className="space-y-1.5">
               {LANGUAGES.map((lang) => {
                 const active = selectedLanguage === lang.id;
                 return (
                   <button
                     key={lang.id}
                     onClick={() => setSelectedLanguage(lang.id)}
-                    className={`w-full p-2.5 text-left rounded-xl border text-xs font-medium transition-all duration-200
-                      ${active
-                        ? 'bg-primary-500/15 border-primary-500/30 text-primary-300'
-                        : 'bg-white/3 border-white/5 text-white/60 hover:bg-white/5 hover:text-white'
-                      }`}
+                    className={`w-full px-3 py-2 text-left rounded-md border text-xs font-medium transition-colors ${
+                      active
+                        ? 'bg-olive-soft border-olive-border text-olive'
+                        : 'bg-surface-alt/50 border-hairline text-ink-secondary hover:bg-surface hover:text-ink'
+                    }`}
                   >
                     {lang.label}
                   </button>
@@ -141,13 +155,13 @@ const MovieFilters = ({ onSearch, loading }) => {
         <button
           onClick={handleSubmit}
           disabled={loading}
-          className="w-full btn-primary flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold"
+          className="btn-primary w-full py-3 text-sm"
         >
           {loading ? (
-            <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+            <div className="w-5 h-5 border-2 border-onaccent/30 border-t-onaccent rounded-full animate-spin" />
           ) : (
             <>
-              <FiSearch size={16} />
+              <Search size={15} strokeWidth={1.5} />
               Search Watch Catalog
             </>
           )}

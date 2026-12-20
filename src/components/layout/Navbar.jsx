@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useSocket } from '../../context/SocketContext';
@@ -6,8 +6,10 @@ import { useTheme } from '../../context/ThemeContext';
 import { notificationService } from '../../services/notificationService';
 import { chatService } from '../../services/chatService';
 import { toast } from 'react-toastify';
-import { HiMenu, HiX } from 'react-icons/hi';
-import { FiLogOut, FiUser, FiCompass, FiUsers, FiBell, FiCheck, FiMessageSquare, FiImage, FiHome, FiSun, FiMoon, FiMapPin, FiBookOpen } from 'react-icons/fi';
+import {
+  Menu, X, LogOut, User, Compass, Users, Bell, Check,
+  MessageSquare, Home, Sun, Moon, MapPin, BookOpen
+} from 'lucide-react';
 import Logo from './Logo';
 import { handleAvatarError } from '../../utils/avatarHelper';
 
@@ -22,6 +24,9 @@ const Navbar = () => {
   const [notifications, setNotifications] = useState([]);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [unreadDMsCount, setUnreadDMsCount] = useState(0);
+  const navContainerRef = useRef(null);
+  const navLinkRefs = useRef({});
+  const [pillStyle, setPillStyle] = useState({ x: 0, width: 0, visible: false });
 
   const fetchUnreadDMsCount = useCallback(async () => {
     if (!isAuthenticated || !user?._id) return;
@@ -49,10 +54,8 @@ const Navbar = () => {
 
     const handleNewDM = (msg) => {
       fetchUnreadDMsCount();
-      
-      // If we are not currently viewing the chats page, show direct toaster alert
-      if (location.pathname !== '/messages') {
-        toast.info(`💬 ${msg.senderUsername || 'Someone'} sent you a message`);
+      if (location.pathname !== '/messages' && location.pathname !== '/chats') {
+        toast.info(`${msg.senderUsername || 'Someone'} sent you a message`);
       }
     };
 
@@ -88,7 +91,7 @@ const Navbar = () => {
 
     const eventName = `notification-${user._id}`;
     const handleNewNotification = (notification) => {
-      toast.info(`🔔 ${notification.title}: ${notification.message}`);
+      toast.info(`${notification.title}: ${notification.message}`);
       setNotifications((prev) => [notification, ...prev]);
     };
 
@@ -130,125 +133,166 @@ const Navbar = () => {
   const isActive = (path) => location.pathname === path;
 
   const navLinks = [
-    { path: '/', label: 'Home', icon: <FiHome size={18} /> },
+    { path: '/', label: 'Home', icon: <Home size={16} strokeWidth={1.5} /> },
+    { path: '/explore', label: 'Explore', icon: <Compass size={16} strokeWidth={1.5} /> },
+    { path: '/hangouts', label: 'Hangouts', icon: <Users size={16} strokeWidth={1.5} /> },
   ];
-
-  navLinks.push(
-    { path: '/explore', label: 'Explore', icon: <FiCompass size={18} /> },
-    { path: '/hangouts', label: 'Hangouts', icon: <FiUsers size={18} /> }
-  );
 
   if (isAuthenticated) {
     navLinks.push(
-      { path: '/saved-places', label: 'Saved Places', icon: <FiMapPin size={18} /> },
-      { path: '/messages', label: 'Chats', icon: <FiMessageSquare size={18} /> }
+      { path: '/saved-places', label: 'Saved', icon: <MapPin size={16} strokeWidth={1.5} /> },
+      { path: '/messages', label: 'Chats', icon: <MessageSquare size={16} strokeWidth={1.5} /> }
     );
   }
 
   if (!isAuthenticated) {
-    navLinks.push({ path: '/guide', label: 'Guide', icon: <FiBookOpen size={18} /> });
+    navLinks.push({ path: '/guide', label: 'Guide', icon: <BookOpen size={16} strokeWidth={1.5} /> });
   }
 
+  // Update sliding active pill indicator position using transform (GPU composited)
+  useEffect(() => {
+    const updatePill = () => {
+      const activeEl = navLinkRefs.current[location.pathname];
+      const containerEl = navContainerRef.current;
+      if (activeEl && containerEl) {
+        const containerRect = containerEl.getBoundingClientRect();
+        const activeRect = activeEl.getBoundingClientRect();
+        setPillStyle({
+          x: activeRect.left - containerRect.left,
+          width: activeRect.width,
+          visible: true,
+        });
+      } else {
+        setPillStyle((prev) => ({ ...prev, visible: false }));
+      }
+    };
+    const raf = requestAnimationFrame(updatePill);
+    window.addEventListener('resize', updatePill);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', updatePill);
+    };
+  }, [location.pathname, isAuthenticated]);
+
   return (
-    <nav className="fixed top-0 left-0 right-0 z-50 bg-dark-900/80 backdrop-blur-xl border-b border-white/5">
+    <nav className="fixed top-0 left-0 right-0 z-50 bg-canvas border-b border-hairline-soft">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          {/* Logo */}
-          <Link to="/" className="flex items-center gap-2 group">
-            <Logo className="w-8 h-8 group-hover:scale-110 group-hover:rotate-6" />
-            <span className="font-display font-bold text-xl text-gradient">
+          {/* Brand */}
+          <Link to="/" className="flex items-center gap-2.5 group">
+            <Logo className="w-7 h-7" />
+            <span className="font-serif font-semibold text-xl tracking-tight text-ink">
               Where To?
             </span>
           </Link>
 
-          {/* Desktop Nav */}
-          <div className="hidden md:flex items-center gap-1">
-            {navLinks.map((link) => (
-              <Link
-                key={link.path}
-                to={link.path}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 relative
-                  ${isActive(link.path)
-                    ? 'bg-primary-500/20 text-primary-300'
-                    : 'text-white/60 hover:text-white hover:bg-white/5'
+          {/* Desktop Navigation with sliding pill indicator */}
+          <div ref={navContainerRef} className="hidden md:flex items-center gap-1 relative">
+            <span
+              aria-hidden="true"
+              className="nav-active-pill absolute top-0 bottom-0 left-0 rounded-full pointer-events-none transition-transform duration-300"
+              style={{
+                width: `${pillStyle.width}px`,
+                transform: `translate3d(${pillStyle.x}px, 0, 0)`,
+                opacity: pillStyle.visible ? 1 : 0,
+                transitionTimingFunction: 'var(--ease-out-gentle)',
+              }}
+            />
+            {navLinks.map((link) => {
+              const active = isActive(link.path);
+              return (
+                <Link
+                  key={link.path}
+                  ref={(el) => { navLinkRefs.current[link.path] = el; }}
+                  to={link.path}
+                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full text-sm font-medium transition-colors relative z-10 ${
+                    active
+                      ? 'text-terracotta'
+                      : 'text-ink-secondary hover:text-ink'
                   }`}
-              >
-                {link.icon}
-                {link.label}
-                {link.path === '/messages' && unreadDMsCount > 0 && (
-                  <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full animate-pulse" />
-                )}
-              </Link>
-            ))}
+                >
+                  {link.icon}
+                  <span>{link.label}</span>
+                  {link.path === '/messages' && unreadDMsCount > 0 && (
+                    <span
+                      className="unread-dot ml-0.5"
+                      aria-label={`${unreadDMsCount} unread messages`}
+                    />
+                  )}
+                </Link>
+              );
+            })}
           </div>
 
-          {/* Right Section */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Theme Toggle Button */}
+          {/* Right Controls */}
+          <div className="flex items-center gap-2">
+            {/* Theme Switch */}
             <button
               onClick={toggleTheme}
-              className="p-2 rounded-lg text-white/60 hover:text-white hover:bg-white/5 transition-colors cursor-pointer"
-              title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+              className="p-2 rounded-[6px] border border-transparent text-ink-secondary hover:text-ink hover:bg-surface-alt transition-colors cursor-pointer"
+              title={theme === 'dark' ? 'Switch to Daylight' : 'Switch to Evening Charcoal'}
+              aria-label={theme === 'dark' ? 'Switch to Daylight' : 'Switch to Evening Charcoal'}
             >
-              {theme === 'dark' ? <FiSun size={18} /> : <FiMoon size={18} />}
+              {theme === 'dark' ? <Sun size={17} strokeWidth={1.5} /> : <Moon size={17} strokeWidth={1.5} />}
             </button>
 
-            {/* Notification Bell */}
+            {/* Notifications */}
             {isAuthenticated && (
               <div className="relative">
                 <button
                   onClick={() => setIsNotificationsOpen(!isNotificationsOpen)}
-                  className="relative p-2 rounded-lg text-white/60 hover:text-white hover:bg-white/5 transition-colors"
+                  className="relative p-2 rounded-[6px] text-ink-secondary hover:text-ink hover:bg-surface-alt transition-colors cursor-pointer"
+                  aria-label="Notifications"
                 >
-                  <FiBell size={18} />
+                  <Bell size={17} strokeWidth={1.5} />
                   {unreadCount > 0 && (
-                    <span className="absolute top-1 right-1 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center text-[10px] font-bold text-white leading-none">
+                    <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 bg-terracotta rounded-full flex items-center justify-center text-[10px] font-bold text-onaccent leading-none">
                       {unreadCount}
                     </span>
                   )}
                 </button>
 
-                {/* Dropdown Menu */}
                 {isNotificationsOpen && (
-                  <div className="absolute right-0 mt-2 w-80 glass-card p-4 border-white/10 shadow-glow-purple/20 max-h-96 overflow-y-auto animate-slide-up z-50 text-left">
-                    <div className="flex justify-between items-center mb-3 pb-2 border-b border-white/5">
-                      <span className="font-display font-semibold text-white text-sm">Notifications</span>
+                  <div className="absolute right-0 mt-2 w-80 editorial-card p-4 shadow-sm max-h-96 overflow-y-auto animate-fade-in z-50 text-left">
+                    <div className="flex justify-between items-center mb-3 pb-2 border-b border-hairline">
+                      <span className="editorial-kicker text-ink">Notifications</span>
                       {notifications.length > 0 && (
                         <button
                           onClick={handleClearAll}
-                          className="text-white/40 hover:text-red-400 text-xs transition-colors"
+                          className="text-ink-muted hover:text-terracotta text-xs font-medium transition-colors cursor-pointer"
                         >
-                          Clear All
+                          Clear all
                         </button>
                       )}
                     </div>
-                    
+
                     {notifications.length === 0 ? (
-                      <p className="text-white/30 text-xs text-center py-4">No notifications yet</p>
+                      <p className="text-ink-muted text-xs text-center py-6">Nothing new just yet.</p>
                     ) : (
                       <div className="space-y-2">
                         {notifications.map((n) => (
                           <div
                             key={n._id}
-                            className={`p-2.5 rounded-xl border transition-all text-xs flex justify-between items-start gap-2
-                              ${n.isRead 
-                                ? 'bg-dark-800/20 border-white/5 opacity-60' 
-                                : 'bg-primary-500/10 border-primary-500/20 shadow-glow-purple-sm'}`}
+                            className={`p-3 rounded-[6px] border text-xs flex justify-between items-start gap-2 ${
+                              n.isRead
+                                ? 'bg-surface-alt border-hairline opacity-75'
+                                : 'bg-terracotta-soft border-terracotta-border'
+                            }`}
                           >
                             <div className="flex-1 min-w-0">
-                              <p className="font-semibold text-white truncate">{n.title}</p>
-                              <p className="text-white/60 mt-0.5 leading-relaxed">{n.message}</p>
-                              <span className="text-[10px] text-white/30 mt-1 block font-mono">
+                              <p className="font-semibold text-ink truncate">{n.title}</p>
+                              <p className="text-ink-secondary mt-0.5 leading-relaxed">{n.message}</p>
+                              <span className="text-[10px] text-ink-muted mt-1 block font-mono">
                                 {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                               </span>
                             </div>
                             {!n.isRead && (
                               <button
                                 onClick={() => handleMarkAsRead(n._id)}
-                                className="text-primary-400 hover:text-neon-green p-1 rounded hover:bg-white/5 transition-colors flex-shrink-0"
+                                className="text-olive hover:bg-olive-soft p-1 rounded-[4px] transition-colors flex-shrink-0 cursor-pointer"
                                 title="Mark as read"
                               >
-                                <FiCheck size={14} />
+                                <Check size={14} strokeWidth={1.5} />
                               </button>
                             )}
                           </div>
@@ -261,35 +305,36 @@ const Navbar = () => {
             )}
 
             {/* Desktop Auth */}
-            <div className="hidden md:flex items-center gap-3">
+            <div className="hidden md:flex items-center gap-2 pl-1">
               {isAuthenticated ? (
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1.5">
                   <Link
                     to="/profile"
-                    className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all duration-200
-                      ${isActive('/profile')
-                        ? 'bg-primary-500/20 text-primary-300'
-                        : 'text-white/60 hover:text-white hover:bg-white/5'
-                      }`}
+                    className={`flex items-center gap-2 px-3 py-1.5 rounded-[6px] text-sm border transition-colors ${
+                      isActive('/profile')
+                        ? 'bg-olive-soft border-olive-border text-olive'
+                        : 'border-hairline bg-surface hover:bg-surface-alt text-ink'
+                    }`}
                   >
                     {user?.avatar ? (
-                      <img 
-                        src={user.avatar} 
-                        alt="" 
-                        className="w-6 h-6 rounded-full" 
+                      <img
+                        src={user.avatar}
+                        alt=""
+                        className="w-5 h-5 rounded-full object-cover border border-hairline"
                         onError={(e) => handleAvatarError(e, user?.username)}
                       />
                     ) : (
-                      <FiUser size={18} />
+                      <User size={15} strokeWidth={1.5} />
                     )}
-                    <span className="font-medium">{user?.username}</span>
+                    <span className="font-medium text-xs">{user?.username}</span>
                   </Link>
                   <button
                     onClick={handleLogout}
-                    className="flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-white/40 
-                             hover:text-red-400 hover:bg-red-500/10 transition-all duration-200"
+                    className="p-2 rounded-[6px] text-ink-muted hover:text-terracotta hover:bg-terracotta-soft transition-colors cursor-pointer"
+                    title="Log out"
+                    aria-label="Log out"
                   >
-                    <FiLogOut size={16} />
+                    <LogOut size={16} strokeWidth={1.5} />
                   </button>
                 </div>
               ) : (
@@ -304,65 +349,71 @@ const Navbar = () => {
               )}
             </div>
 
-            {/* Mobile Menu Button */}
+            {/* Mobile Menu Toggle */}
             <button
               onClick={() => setIsMenuOpen(!isMenuOpen)}
-              className="md:hidden p-2 rounded-lg text-white/60 hover:text-white hover:bg-white/5 transition-colors"
+              className="md:hidden p-2 rounded-[6px] text-ink-secondary hover:text-ink hover:bg-surface-alt transition-colors cursor-pointer"
+              aria-label="Toggle navigation menu"
             >
-              {isMenuOpen ? <HiX size={24} /> : <HiMenu size={24} />}
+              {isMenuOpen ? <X size={20} strokeWidth={1.5} /> : <Menu size={20} strokeWidth={1.5} />}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile Menu */}
+      {/* Mobile Dropdown */}
       {isMenuOpen && (
-        <div className="md:hidden bg-dark-800/95 backdrop-blur-xl border-t border-white/5 animate-slide-down">
+        <div className="md:hidden bg-surface border-t border-hairline animate-slide-down">
           <div className="px-4 py-4 space-y-1">
-            {navLinks.map((link) => (
-              <Link
-                key={link.path}
-                to={link.path}
-                onClick={() => setIsMenuOpen(false)}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 relative
-                  ${isActive(link.path)
-                    ? 'bg-primary-500/20 text-primary-300'
-                    : 'text-white/60 hover:text-white hover:bg-white/5'
+            {navLinks.map((link) => {
+              const active = isActive(link.path);
+              return (
+                <Link
+                  key={link.path}
+                  to={link.path}
+                  onClick={() => setIsMenuOpen(false)}
+                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-[6px] text-sm font-medium transition-colors ${
+                    active
+                      ? 'bg-terracotta-soft text-terracotta'
+                      : 'text-ink-secondary hover:text-ink hover:bg-surface-alt'
                   }`}
-              >
-                {link.icon}
-                {link.label}
-                {link.path === '/messages' && unreadDMsCount > 0 && (
-                  <span className="absolute top-3 right-4 w-2 h-2 bg-red-500 rounded-full animate-pulse" />
-                )}
-              </Link>
-            ))}
+                >
+                  <span className="flex items-center gap-2.5">
+                    {link.icon}
+                    {link.label}
+                  </span>
+                  {link.path === '/messages' && unreadDMsCount > 0 && (
+                    <span className="w-2 h-2 rounded-full bg-terracotta" />
+                  )}
+                </Link>
+              );
+            })}
 
-            <div className="pt-3 mt-3 border-t border-white/5">
+            <div className="pt-3 mt-3 border-t border-hairline">
               {isAuthenticated ? (
                 <>
                   <Link
                     to="/profile"
                     onClick={() => setIsMenuOpen(false)}
-                    className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-white/60 hover:text-white hover:bg-white/5 transition-all"
+                    className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-[6px] text-sm text-ink-secondary hover:text-ink hover:bg-surface-alt transition-colors"
                   >
                     {user?.avatar ? (
-                      <img 
-                        src={user.avatar} 
-                        alt="" 
-                        className="w-6 h-6 rounded-full" 
+                      <img
+                        src={user.avatar}
+                        alt=""
+                        className="w-5 h-5 rounded-full object-cover border border-hairline"
                         onError={(e) => handleAvatarError(e, user?.username)}
                       />
                     ) : (
-                      <FiUser size={18} />
+                      <User size={16} strokeWidth={1.5} />
                     )}
                     <span>Profile</span>
                   </Link>
                   <button
                     onClick={handleLogout}
-                    className="flex items-center gap-3 w-full px-4 py-3 rounded-xl text-sm text-red-400 hover:bg-red-500/10 transition-all"
+                    className="flex items-center gap-2.5 w-full px-3.5 py-2.5 rounded-[6px] text-sm text-terracotta hover:bg-terracotta-soft transition-colors cursor-pointer"
                   >
-                    <FiLogOut size={18} />
+                    <LogOut size={16} strokeWidth={1.5} />
                     <span>Log out</span>
                   </button>
                 </>
