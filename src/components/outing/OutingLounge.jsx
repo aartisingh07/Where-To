@@ -14,6 +14,7 @@ const OutingLounge = ({ socket, roomId, isHost, onPropose }) => {
   useEffect(() => {
     if (!socket || !roomId) return;
 
+    // Fetch initial state
     socket.emit('get-outing-state', { roomId });
 
     socket.on('outing-state-update', ({ submissions: subs }) => {
@@ -26,7 +27,7 @@ const OutingLounge = ({ socket, roomId, isHost, onPropose }) => {
       setMood(m);
       setRadius(r);
       setLoading(false);
-      toast.success('Midpoint calculated and places found.');
+      toast.success('🎯 Midpoint calculated and places found!');
     });
 
     socket.on('outing-error', ({ message }) => {
@@ -56,9 +57,9 @@ const OutingLounge = ({ socket, roomId, isHost, onPropose }) => {
   if (loading) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-8 h-8 border-2 border-hairline-strong border-t-terracotta rounded-full animate-spin mx-auto mb-4" />
-        <p className="font-serif font-semibold text-ink text-lg mb-1">Finding your midpoint...</p>
-        <p className="text-ink-secondary text-xs">Looking for spots fair to everyone in the room.</p>
+        <div className="w-12 h-12 border-2 border-primary/30 border-t-primary-500 rounded-full animate-spin mx-auto mb-4" />
+        <p className="font-display font-bold text-ink text-base mb-1">Calculating Midpoint Centroid...</p>
+        <p className="text-faint text-xs">Finding matching spots fair to all squad members.</p>
       </div>
     );
   }
@@ -76,10 +77,9 @@ const OutingLounge = ({ socket, roomId, isHost, onPropose }) => {
   ) : (
     <div className="flex-1 flex flex-col p-6 overflow-y-auto max-w-4xl mx-auto w-full justify-center">
       <div className="text-center mb-8 flex-shrink-0">
-        <span className="editorial-kicker block mb-1">Squad Midpoint</span>
-        <h2 className="font-serif font-semibold text-2xl sm:text-3xl text-ink mb-2">Plan an Outing</h2>
-        <p className="text-ink-secondary text-sm max-w-md mx-auto">
-          Everyone drops their location to find spots right in the middle.
+        <h2 className="font-display font-bold text-2xl text-ink mb-2">📍 Outing Lounge</h2>
+        <p className="text-faint text-sm">
+          Plan an outing! Everyone shares their location to find a midpoint spot fair to all.
         </p>
       </div>
       <OutingFilters

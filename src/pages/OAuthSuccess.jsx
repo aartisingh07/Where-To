@@ -18,9 +18,9 @@ const OAuthSuccess = () => {
       const completeOAuth = async () => {
         try {
           await loginWithToken(token);
-          toast.success('Successfully signed in.');
+          toast.success('Successfully logged in!');
           navigate('/', { replace: true });
-        } catch {
+        } catch (err) {
           toast.error('Authentication failed');
           navigate('/login', { replace: true });
         }
@@ -36,8 +36,8 @@ const OAuthSuccess = () => {
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center">
       <div className="text-center">
-        <div className="w-8 h-8 border-2 border-hairline-strong border-t-terracotta rounded-full animate-spin mx-auto mb-4" />
-        <p className="text-ink-secondary text-sm">Finishing sign-in...</p>
+        <div className="w-10 h-10 border-2 border-primary/30 border-t-primary-500 rounded-full animate-spin mx-auto mb-4" />
+        <p className="text-faint">Completing login...</p>
       </div>
     </div>
   );

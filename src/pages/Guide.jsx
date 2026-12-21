@@ -1,27 +1,13 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  Compass,
-  Users,
-  Tv,
-  MapPin,
-  MessageSquare,
-  HelpCircle,
-  ArrowRight,
-  Sliders,
-  Shield,
-  Heart,
-  ChevronDown,
-  ChevronUp,
-  Check,
-  X,
-  Zap,
-  Target,
-  Gamepad2,
-  BookOpen,
-  LogIn,
-  Camera,
-} from 'lucide-react';
+  FiCompass, FiUsers, FiTv, FiGlobe,
+  FiMapPin, FiMessageSquare, FiImage, FiUser, FiCheckCircle, FiHelpCircle,
+  FiArrowRight, FiSearch, FiSliders, FiClock, FiShield, FiHeart,
+  FiChevronDown, FiChevronUp, FiPlay, FiSliders as FiFilter, FiCheck, FiX,
+  FiLock, FiStar, FiZap, FiTarget
+} from 'react-icons/fi';
+import { FaGithub, FaGoogle } from 'react-icons/fa6';
 import Logo from '../components/layout/Logo';
 
 const Guide = () => {
@@ -34,74 +20,75 @@ const Guide = () => {
 
   const faqList = [
     {
-      q: 'What is Where To? and why was it created?',
-      a: "Where To? is a real-time collaborative social platform built to end the endless 'Where should we go?' group chat loop. Whether you are exploring spots solo, finding a geographic midpoint with friends, picking a movie, or hosting an open hangout, Where To? helps everyone decide together.",
+      q: "What is Where To? and why was it created?",
+      a: "Where To? is a real-time collaborative social platform designed to solve the age-old dilemma: 'Where should we go?' or 'What should we do?'. Whether you're exploring nearby places solo, planning a hangout with friends, deciding on a movie to watch, or finding a geographic midpoint to meet up, Where To? streamlines decision-making."
     },
     {
-      q: 'Do my friends need an account to join a room?',
-      a: 'Signed-in members can create rooms, save places, send direct messages, and post open hangouts. Creating an account with Google, GitHub, or email OTP takes a moment and unlocks Host Controls, Direct Messages, and Saved Places.',
+      q: "Do my friends need an account to join a room?",
+      a: "Logged-in users can host rooms, save places, send direct messages, and post to the feed. Guests can join public rooms via code or browse public active lobbies. However, creating an account with Google or GitHub unlocks full features like Host Request Management, DMs, and Saved Places!"
     },
     {
-      q: 'How does the Midpoint Calculator in Outing Lounge work?',
-      a: 'Each friend drops their pin (via GPS or city search). We compute the centroid of everyone’s locations and pull nearby cafes, restaurants, parks, and hangouts around the middle so nobody has to travel far alone.',
+      q: "How does the Midpoint Calculator in Outing Lounge work?",
+      a: "Each group member submits their current location (via GPS or city search). The platform calculates the geographic center (centroid) of everyone's coordinates and finds top-rated cafes, restaurants, or parks near that central point, ensuring equal travel distance for all participants."
     },
     {
-      q: 'How can I sign up or log in safely?',
-      a: 'Where To? supports one-click Google and GitHub OAuth alongside email verification with a 6-digit OTP code—keeping spam and throwaway accounts out.',
+      q: "Why are password registration forms disabled?",
+      a: "To prevent fake profiles, bot spam, and credential leaks, Where To? uses passwordless OAuth authentication via official Google & GitHub providers. It ensures 1-click safe logins without needing to remember extra passwords."
     },
     {
-      q: 'How does Host Request Management work when joining rooms?',
-      a: 'When someone requests to join a lobby, they can attach a brief note. The host gets a real-time request card to check their profile and either accept or decline.',
+      q: "How does Host Request Management work when joining rooms?",
+      a: "When a user requests to join a room, they can attach a custom note explaining why they want to tag along. The room host receives a real-time alert in their host manager panel to inspect the user's profile/note and either Accept or Decline the request."
     },
     {
-      q: 'Can I save places for future visits?',
-      a: 'Yes. Tap the heart icon on any card in Explore or Outing Results to tuck it into Saved Places, complete with coordinates and a Google Maps directions link.',
+      q: "Can I save places for future visits?",
+      a: "Yes! Whenever you discover a spot in Explore mode or Outing lounge, click the bookmark/heart icon. All saved locations are stored in your private Saved Places dashboard with coordinate tags and 1-click Google Maps direction links."
     },
     {
-      q: 'How does username handle validation work?',
-      a: 'Handles use letters, numbers, underscores, and periods (3–30 characters). To keep identities consistent for friends, handle changes are limited to once every 30 days.',
-    },
-  ];
-
-  const tabs = [
-    { id: 'all', label: 'All Topics' },
-    { id: 'quickstart', label: 'Quick Start' },
-    { id: 'compare', label: 'Feature Comparison' },
-    { id: 'explore', label: 'Explore Mode' },
-    { id: 'rooms', label: 'Group Rooms' },
-    { id: 'lounges', label: 'Lounges' },
-    { id: 'social', label: 'DMs & Memories' },
-    { id: 'faq', label: 'FAQ' },
+      q: "How does username handle validation work?",
+      a: "Your handle follows standard Instagram username rules (letters, numbers, underscores, periods, 3-30 characters). To prevent handle squatting and frequent changes, handle updates are limited to once every 30 days."
+    }
   ];
 
   return (
-    <div className="min-h-screen bg-canvas text-ink pt-24 pb-20 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-5xl mx-auto space-y-14">
+    <div className="min-h-screen bg-canvas text-faint pt-24 pb-20 px-4 sm:px-6 lg:px-8">
+      {/* Background ambient glow */}
+      <div className="fixed top-20 left-1/2 -translate-x-1/2 w-full max-w-7xl h-96 bg-gradient-to-r from-primary-soft via-accent-purple/10 to-neon-cyan/10 blur-3xl pointer-events-none -z-10" />
+
+      <div className="max-w-6xl mx-auto space-y-16">
+
         {/* ─── HERO HEADER ──────────────────────────────────────────────── */}
-        <div className="text-center space-y-5 border-b border-hairline pb-10">
-          <span className="badge-terracotta inline-flex items-center gap-1.5">
-            <HelpCircle size={12} strokeWidth={1.5} /> Field Guide
-          </span>
-
-          <h1 className="text-4xl sm:text-5xl font-serif font-semibold tracking-tight text-ink">
-            How <span className="italic text-terracotta">Where To?</span> works
+        <div className="text-center space-y-6">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary-soft border border-primary/30 text-primary text-xs font-semibold tracking-wide uppercase">
+            <FiHelpCircle className="animate-bounce" size={14} /> Official Platform User Guide
+          </div>
+          
+          <h1 className="text-4xl sm:text-6xl font-display font-extrabold tracking-tight">
+            Everything You Need to Know About <span className="text-gradient">Where To?</span>
           </h1>
-
-          <p className="max-w-2xl mx-auto text-base sm:text-lg text-ink-secondary leading-relaxed">
-            Stop asking. Start going. A concise handbook for solo scouting, live 30-second squad
-            votes, midpoint meetups, and direct plans.
+          
+          <p className="max-w-2xl mx-auto text-lg text-faint font-normal leading-relaxed">
+            Stop asking. Start going. Learn how to discover solo hangouts, host multiplayer rooms, decide on movies and games, and sync with your friends in real-time.
           </p>
 
           {/* Navigation Pills */}
-          <div className="flex flex-wrap justify-center gap-2 pt-3">
-            {tabs.map((tab) => (
+          <div className="flex flex-wrap justify-center gap-2 pt-4">
+            {[
+              { id: 'all', label: '📖 All Topics' },
+              { id: 'quickstart', label: '⚡ Quick Start' },
+              { id: 'compare', label: '📊 Feature Comparison' },
+              { id: 'explore', label: '🧭 Explore Mode' },
+              { id: 'rooms', label: '👥 Group Rooms' },
+              { id: 'lounges', label: '🎮 Lounges' },
+              { id: 'social', label: '💬 DMs & Feed' },
+              { id: 'faq', label: '❓ FAQ' },
+            ].map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`px-3.5 py-1.5 rounded-sm text-xs font-medium border transition-colors cursor-pointer ${
+                className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 cursor-pointer ${
                   activeTab === tab.id
-                    ? 'bg-terracotta text-onaccent border-terracotta'
-                    : 'bg-surface border-hairline text-ink-secondary hover:text-ink hover:border-hairline-strong'
+                    ? 'bg-primary text-ink shadow-card scale-105'
+                    : 'glass-card text-faint hover:text-ink hover:bg-primary-soft'
                 }`}
               >
                 {tab.label}
@@ -110,124 +97,107 @@ const Guide = () => {
           </div>
         </div>
 
-        {/* ─── QUICK START ROADMAP ─── */}
+        {/* ─── QUICK START ROADMAP (Shown when 'all' or 'quickstart') ─── */}
         {(activeTab === 'all' || activeTab === 'quickstart') && (
           <section className="space-y-6">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-md bg-terracotta-soft border border-terracotta-border flex items-center justify-center text-terracotta">
-                <Zap size={18} strokeWidth={1.5} />
+              <div className="p-2.5 rounded-xl bg-primary-soft text-primary">
+                <FiZap size={22} />
               </div>
               <div>
-                <span className="editorial-kicker block">Getting Started</span>
-                <h2 className="text-2xl font-serif font-semibold text-ink">
-                  4-Step Quick Start
-                </h2>
+                <h2 className="text-2xl font-display font-bold text-ink">4-Step Quick Start Roadmap</h2>
+                <p className="text-xs text-faint">Get up and running on Where To? in less than 2 minutes.</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               {[
                 {
-                  step: '01',
-                  title: 'Sign In Quickly',
-                  icon: <LogIn size={18} strokeWidth={1.5} className="text-terracotta" />,
-                  desc: 'Enter with Google, GitHub, or email OTP verification in seconds.',
+                  step: "01",
+                  title: "Instant Sign In",
+                  icon: <FaGoogle size={20} className="text-primary" />,
+                  desc: "Log in with 1-click via Google or GitHub OAuth. No forms or extra passwords needed."
                 },
                 {
-                  step: '02',
-                  title: 'Pick Your Mode',
-                  icon: <Compass size={18} strokeWidth={1.5} className="text-olive" />,
-                  desc: 'Scout places solo by vibe, or spin up a 6-character room for friends.',
+                  step: "02",
+                  title: "Pick Your Mode",
+                  icon: <FiCompass size={20} className="text-primary" />,
+                  desc: "Explore spots nearby solo using mood filters, or Create a Room to bring friends along."
                 },
                 {
-                  step: '03',
-                  title: 'Vote Together',
-                  icon: <Tv size={18} strokeWidth={1.5} className="text-terracotta" />,
-                  desc: 'Switch between Outing, Watch, Game, or Study lounges and run 30s polls.',
+                  step: "03",
+                  title: "Enter a Lounge",
+                  icon: <FiTv size={20} className="text-primary" />,
+                  desc: "Switch between Watch, Game, Study, or Outing Lounges to decide, vote, or sync."
                 },
                 {
-                  step: '04',
-                  title: 'Save & Head Out',
-                  icon: <Heart size={18} strokeWidth={1.5} className="text-olive" />,
-                  desc: 'Bookmark favorites, set reminders, and open directions in one tap.',
-                },
+                  step: "04",
+                  title: "Bookmark & Go",
+                  icon: <FiHeart size={20} className="text-terracotta-text" />,
+                  desc: "Save your favorite spots to your dashboard and launch 1-click Google Maps directions."
+                }
               ].map((item) => (
-                <div key={item.step} className="editorial-card p-5 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="w-9 h-9 rounded-md bg-surface-alt border border-hairline flex items-center justify-center">
-                        {item.icon}
-                      </div>
-                      <span className="editorial-kicker">{item.step}</span>
-                    </div>
-                    <h3 className="font-serif font-semibold text-ink text-base mb-1.5">
-                      {item.title}
-                    </h3>
-                    <p className="text-xs text-ink-secondary leading-relaxed">{item.desc}</p>
+                <div key={item.step} className="glass-card p-5 relative overflow-hidden group hover:border-primary/30 transition-all">
+                  <span className="absolute -top-2 -right-2 text-5xl font-display font-black text-white/5 group-hover:text-primary transition-colors">
+                    {item.step}
+                  </span>
+                  <div className="mb-3 p-2.5 w-fit rounded-lg bg-surface-tint border border-border">
+                    {item.icon}
                   </div>
+                  <h3 className="font-display font-bold text-ink text-base mb-1">{item.title}</h3>
+                  <p className="text-xs text-faint leading-relaxed">{item.desc}</p>
                 </div>
               ))}
             </div>
           </section>
         )}
 
-        {/* ─── FEATURE COMPARISON MATRIX ───── */}
+        {/* ─── FEATURE COMPARISON MATRIX (Guest vs Account Member) ───── */}
         {(activeTab === 'all' || activeTab === 'compare') && (
           <section className="space-y-6">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-md bg-olive-soft border border-olive-border flex items-center justify-center text-olive">
-                <Sliders size={18} strokeWidth={1.5} />
+              <div className="p-2.5 rounded-xl bg-sage-soft text-primary border border-border-strong">
+                <FiSliders size={22} />
               </div>
               <div>
-                <span className="editorial-kicker block">Access Overview</span>
-                <h2 className="text-2xl font-serif font-semibold text-ink">
-                  Guest vs. Account Member
-                </h2>
+                <h2 className="text-2xl font-display font-bold text-ink">Compare Features: Guest vs. Account Member</h2>
+                <p className="text-xs text-faint">See what you can do instantly as a Guest vs. what features you unlock by logging in.</p>
               </div>
             </div>
 
-            <div className="editorial-card overflow-hidden">
-              <div className="grid grid-cols-3 bg-surface-alt p-4 text-xs sm:text-sm font-medium text-ink border-b border-hairline">
-                <div>Capability</div>
-                <div className="text-center text-ink-secondary font-serif">Guest</div>
-                <div className="text-center text-terracotta font-serif">Member</div>
+            <div className="glass-card overflow-hidden border-border shadow-card">
+              <div className="grid grid-cols-3 bg-surface-tint p-4 text-xs sm:text-sm font-bold text-ink border-b border-border">
+                <div>Feature Capability</div>
+                <div className="text-center text-primary font-display">Guest (Explore Mode)</div>
+                <div className="text-center text-primary font-display">Account Member (Squad Hub)</div>
               </div>
 
               {[
                 { name: 'Public Place Search & Filtering', guest: true, account: true },
-                { name: 'Google Maps Directions & Estimates', guest: true, account: true },
+                { name: 'Google Maps Directions & Ratings', guest: true, account: true },
                 { name: 'Squad Midpoint Calculator', guest: 'Demo Sandbox', account: 'Full Live Rooms' },
-                { name: 'Create & Join 6-Char Room Codes', guest: false, account: true },
-                { name: 'Real-Time 30s Decision Voting', guest: false, account: true },
-                { name: '1-on-1 Direct Messaging & Location Pins', guest: false, account: true },
-                { name: 'Save Spots to Shortlist', guest: false, account: true },
-                { name: 'Outing Reminders & Trip Memories', guest: false, account: true },
+                { name: 'Create & Join Rooms with 6-Digit Code', guest: false, account: true },
+                { name: 'Real-Time Squad Decision Voting', guest: false, account: true },
+                { name: '1-on-1 Direct Messaging (DMs)', guest: false, account: true },
+                { name: 'Save Favorite Spots to Profile', guest: false, account: true },
+                { name: 'Create Outing Plans & Capture Memories', guest: false, account: true },
               ].map((row, idx) => (
-                <div
-                  key={idx}
-                  className="grid grid-cols-3 p-4 text-xs sm:text-sm border-b last:border-b-0 border-hairline hover:bg-surface-alt/50 transition-colors items-center"
-                >
-                  <div className="font-medium text-ink">{row.name}</div>
+                <div key={idx} className="grid grid-cols-3 p-4 text-xs sm:text-sm border-b border-border hover:bg-white/2 transition-colors items-center">
+                  <div className="font-medium text-faint">{row.name}</div>
                   <div className="text-center">
                     {row.guest === true ? (
-                      <span className="inline-flex w-6 h-6 rounded-full bg-olive-soft border border-olive-border text-olive items-center justify-center">
-                        <Check size={12} strokeWidth={2} />
-                      </span>
+                      <span className="inline-block w-5 h-5 rounded-full bg-sage-soft text-primary font-bold text-xs">✓</span>
                     ) : row.guest === false ? (
-                      <span className="inline-flex w-6 h-6 rounded-full bg-surface-alt border border-hairline text-ink-muted items-center justify-center">
-                        <X size={12} strokeWidth={1.5} />
-                      </span>
+                      <span className="inline-block w-5 h-5 rounded-full bg-surface-tint text-muted font-bold text-xs">✕</span>
                     ) : (
-                      <span className="badge-neutral font-mono">{row.guest}</span>
+                      <span className="text-[11px] bg-sage-soft text-primary px-2 py-0.5 rounded border border-border-strong font-mono">{row.guest}</span>
                     )}
                   </div>
                   <div className="text-center">
                     {row.account === true ? (
-                      <span className="inline-flex w-6 h-6 rounded-full bg-olive-soft border border-olive-border text-olive items-center justify-center">
-                        <Check size={12} strokeWidth={2} />
-                      </span>
+                      <span className="inline-block w-5 h-5 rounded-full bg-primary-soft text-primary font-bold text-xs">✓</span>
                     ) : (
-                      <span className="badge-terracotta font-mono">{row.account}</span>
+                      <span className="text-[11px] bg-primary-soft text-primary px-2 py-0.5 rounded border border-primary/30 font-mono">{row.account}</span>
                     )}
                   </div>
                 </div>
@@ -238,51 +208,47 @@ const Guide = () => {
 
         {/* ─── SECTION 1: SOLO EXPLORE MODE ───────────────────────────── */}
         {(activeTab === 'all' || activeTab === 'explore') && (
-          <section className="editorial-card p-6 sm:p-8 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-hairline pb-5">
+          <section className="glass-card p-6 sm:p-8 space-y-6 border-border-strong">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-5">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-md bg-olive-soft border border-olive-border flex items-center justify-center text-olive">
-                  <Compass size={22} strokeWidth={1.5} />
+                <div className="p-3 rounded-2xl bg-sage-soft text-primary border border-border-strong">
+                  <FiCompass size={28} />
                 </div>
                 <div>
-                  <span className="editorial-kicker text-olive">Solo &amp; Crew Scouting</span>
-                  <h2 className="text-2xl font-serif font-semibold text-ink">Explore Mode</h2>
+                  <span className="text-xs font-semibold text-primary uppercase tracking-wider">Solo Finder</span>
+                  <h2 className="text-2xl font-display font-bold text-ink">Explore Mode</h2>
                 </div>
               </div>
-              <Link to="/explore" className="btn-secondary text-xs w-fit">
-                Open Explore <ArrowRight size={14} strokeWidth={1.5} />
+              <Link to="/explore" className="btn-secondary !px-4 !py-2 text-xs flex items-center gap-2 w-fit">
+                Try Explore Mode <FiArrowRight size={14} />
               </Link>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              <div className="editorial-card-alt p-4 space-y-2">
-                <div className="flex items-center gap-2 text-terracotta font-medium text-sm">
-                  <MapPin size={15} strokeWidth={1.5} /> Geolocation &amp; Radius
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <div className="p-4 rounded-xl bg-surface-tint border border-border space-y-2">
+                <div className="flex items-center gap-2 text-primary font-semibold text-sm">
+                  <FiMapPin size={16} /> Geolocation & Radius Toggles
                 </div>
-                <p className="text-xs text-ink-secondary leading-relaxed">
-                  Reads your browser coordinates or any searched neighborhood. Switch smoothly
-                  between <strong>Nearby (2 km)</strong>, <strong>Mid-range (5 km)</strong>, and{' '}
-                  <strong>Anywhere (10 km)</strong>.
+                <p className="text-xs text-faint leading-relaxed">
+                  Automatically detects your current browser GPS location. Switch distance ranges between <strong>Nearby (2km)</strong>, <strong>Mid-range (5km)</strong>, or <strong>Anywhere (10km)</strong>.
                 </p>
               </div>
 
-              <div className="editorial-card-alt p-4 space-y-2">
-                <div className="flex items-center gap-2 text-olive font-medium text-sm">
-                  <Sliders size={15} strokeWidth={1.5} /> Company &amp; Vibe Filters
+              <div className="p-4 rounded-xl bg-surface-tint border border-border space-y-2">
+                <div className="flex items-center gap-2 text-primary font-semibold text-sm">
+                  <FiFilter size={16} /> Mood & Category Selectors
                 </div>
-                <p className="text-xs text-ink-secondary leading-relaxed">
-                  Tailored categories for Friends, Couples, Family, or Solo outings — from reading
-                  cafes and bookstores to beach sunsets.
+                <p className="text-xs text-faint leading-relaxed">
+                  Filter places by vibe: <em>Cozy Cafes</em>, <em>Work-Friendly with WiFi</em>, <em>Late Night Hangouts</em>, <em>Sunset Views</em>, or <em>Unfiltered Landmarks</em>.
                 </p>
               </div>
 
-              <div className="editorial-card-alt p-4 space-y-2">
-                <div className="flex items-center gap-2 text-terracotta font-medium text-sm">
-                  <Target size={15} strokeWidth={1.5} /> Smart Travel Estimates
+              <div className="p-4 rounded-xl bg-surface-tint border border-border space-y-2">
+                <div className="flex items-center gap-2 text-primary font-semibold text-sm">
+                  <FiTarget size={16} /> Landmark Proximity Biasing
                 </div>
-                <p className="text-xs text-ink-secondary leading-relaxed">
-                  Highlights walking, cycling, and driving times side-by-side so everyone knows how
-                  long it takes to get there.
+                <p className="text-xs text-faint leading-relaxed">
+                  Prioritizes spots near your city (Tier 1: &lt;100km, Tier 2: India-wide, Tier 3: International) and ranks exact landmark matches at the top.
                 </p>
               </div>
             </div>
@@ -291,96 +257,64 @@ const Guide = () => {
 
         {/* ─── SECTION 2: MULTIPLAYER ROOMS & HOST CONTROLS ─────────── */}
         {(activeTab === 'all' || activeTab === 'rooms') && (
-          <section className="editorial-card p-6 sm:p-8 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-hairline pb-5">
+          <section className="glass-card p-6 sm:p-8 space-y-6 border-border-strong">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-5">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-md bg-terracotta-soft border border-terracotta-border flex items-center justify-center text-terracotta">
-                  <Users size={22} strokeWidth={1.5} />
+                <div className="p-3 rounded-2xl bg-primary-soft text-primary border border-border-strong">
+                  <FiUsers size={28} />
                 </div>
                 <div>
-                  <span className="editorial-kicker text-terracotta">Multiplayer Lobbies</span>
-                  <h2 className="text-2xl font-serif font-semibold text-ink">
-                    Group Rooms &amp; Host Controls
-                  </h2>
+                  <span className="text-xs font-semibold text-primary uppercase tracking-wider">Multiplayer Lobbies</span>
+                  <h2 className="text-2xl font-display font-bold text-ink">Group Rooms & Host Manager</h2>
                 </div>
               </div>
               <div className="flex gap-2">
-                <Link to="/create-room" className="btn-primary px-3.5 py-2 text-xs">
+                <Link to="/create-room" className="btn-primary !px-3 !py-1.5 text-xs flex items-center gap-1.5">
                   Create Room
                 </Link>
-                <Link to="/join-room" className="btn-secondary px-3.5 py-2 text-xs">
-                  Join with Code
+                <Link to="/join-room" className="btn-secondary !px-3 !py-1.5 text-xs flex items-center gap-1.5">
+                  Browse Lobbies
                 </Link>
               </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="space-y-3.5">
-                <h3 className="text-base font-serif font-semibold text-ink flex items-center gap-2">
-                  <Zap className="text-terracotta" size={16} strokeWidth={1.5} /> How Rooms Work
+              <div className="space-y-4">
+                <h3 className="text-lg font-display font-semibold text-ink flex items-center gap-2">
+                  <FiZap className="text-mustard-text" size={18} /> How Rooms Work
                 </h3>
-                <ul className="space-y-2.5 text-xs text-ink-secondary leading-relaxed">
+                <ul className="space-y-3 text-xs text-faint">
                   <li className="flex items-start gap-2.5">
-                    <Check size={14} strokeWidth={2} className="text-olive mt-0.5 flex-shrink-0" />
-                    <span>
-                      <strong className="text-ink">6-Character Room Ticket:</strong> Share your
-                      short code (e.g. <code>W7K9P2</code>) or invite connected friends via DM.
-                    </span>
+                    <FiCheck className="text-primary mt-0.5 flex-shrink-0" size={16} />
+                    <span><strong>6-Character Room Code:</strong> Hosts create a lobby and share the code (e.g. <code>W7K9P2</code>) with friends to join instantly.</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <Check size={14} strokeWidth={2} className="text-olive mt-0.5 flex-shrink-0" />
-                    <span>
-                      <strong className="text-ink">Public Lobbies Directory:</strong> Browse open
-                      rooms, inspect headcount, and attach a quick note when requesting to join.
-                    </span>
+                    <FiCheck className="text-primary mt-0.5 flex-shrink-0" size={16} />
+                    <span><strong>Public Lobbies Directory:</strong> Explore active public rooms, view current member counts, and send a join request.</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <Check size={14} strokeWidth={2} className="text-olive mt-0.5 flex-shrink-0" />
-                    <span>
-                      <strong className="text-ink">Real-Time Room Notes:</strong> Chat alongside the
-                      activity and connect directly with anyone in the squad.
-                    </span>
+                    <FiCheck className="text-primary mt-0.5 flex-shrink-0" size={16} />
+                    <span><strong>Real-time Group Chat:</strong> Chat with members in room text chat with automatic join/leave notices and host badges.</span>
                   </li>
                 </ul>
               </div>
 
-              <div className="space-y-3.5">
-                <h3 className="text-base font-serif font-semibold text-ink flex items-center gap-2">
-                  <Shield className="text-olive" size={16} strokeWidth={1.5} /> Host Controls
+              <div className="space-y-4">
+                <h3 className="text-lg font-display font-semibold text-ink flex items-center gap-2">
+                  <FiShield className="text-primary" size={18} /> Host Controls & Security
                 </h3>
-                <ul className="space-y-2.5 text-xs text-ink-secondary leading-relaxed">
+                <ul className="space-y-3 text-xs text-faint">
                   <li className="flex items-start gap-2.5">
-                    <Check
-                      size={14}
-                      strokeWidth={2}
-                      className="text-terracotta mt-0.5 flex-shrink-0"
-                    />
-                    <span>
-                      <strong className="text-ink">Join Request Review:</strong> Inspect incoming
-                      notes and profiles before admitting guests.
-                    </span>
+                    <FiCheck className="text-primary mt-0.5 flex-shrink-0" size={16} />
+                    <span><strong>Join Request Manager:</strong> Users submit join requests with custom notes. Hosts can review profiles and Accept or Decline.</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <Check
-                      size={14}
-                      strokeWidth={2}
-                      className="text-terracotta mt-0.5 flex-shrink-0"
-                    />
-                    <span>
-                      <strong className="text-ink">Member Management:</strong> Remove disruptive
-                      members or lock in the winning outing time for everyone.
-                    </span>
+                    <FiCheck className="text-primary mt-0.5 flex-shrink-0" size={16} />
+                    <span><strong>Instant Kicks:</strong> Hosts can hover over any member in the sidebar to kick them out instantly.</span>
                   </li>
                   <li className="flex items-start gap-2.5">
-                    <Check
-                      size={14}
-                      strokeWidth={2}
-                      className="text-terracotta mt-0.5 flex-shrink-0"
-                    />
-                    <span>
-                      <strong className="text-ink">Clean Lobby Closure:</strong> Closing a room
-                      disconnects participants cleanly without stray state.
-                    </span>
+                    <FiCheck className="text-primary mt-0.5 flex-shrink-0" size={16} />
+                    <span><strong>Room Purge:</strong> When the host closes a room, all members are gracefully disconnected and redirected home.</span>
                   </li>
                 </ul>
               </div>
@@ -392,79 +326,69 @@ const Guide = () => {
         {(activeTab === 'all' || activeTab === 'lounges') && (
           <section className="space-y-6">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-md bg-terracotta-soft border border-terracotta-border flex items-center justify-center text-terracotta">
-                <Tv size={18} strokeWidth={1.5} />
+              <div className="p-2.5 rounded-xl bg-terracotta-soft text-terracotta-text">
+                <FiTv size={22} />
               </div>
               <div>
-                <span className="editorial-kicker block">Inside Every Room</span>
-                <h2 className="text-2xl font-serif font-semibold text-ink">
-                  4 Collaborative Lounges
-                </h2>
+                <h2 className="text-2xl font-display font-bold text-ink">4 Specialized Collaborative Lounges</h2>
+                <p className="text-xs text-faint">Inside every room, hosts and members can switch between specialized interactive modes.</p>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="editorial-card p-6 space-y-2.5">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Watch Lounge */}
+              <div className="glass-card p-6 border-terracotta/30 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="badge-terracotta inline-flex items-center gap-1.5">
-                    <Tv size={12} strokeWidth={1.5} /> Watch Lounge
+                  <span className="px-3 py-1 rounded-full bg-terracotta-soft text-terracotta-text text-xs font-semibold flex items-center gap-1.5">
+                    <FiTv size={14} /> Watch Lounge
                   </span>
-                  <span className="text-[11px] font-mono text-ink-muted">TMDB &amp; Providers</span>
+                  <span className="text-[11px] font-mono text-faint">TMDB API & Streaming</span>
                 </div>
-                <h3 className="text-lg font-serif font-semibold text-ink">
-                  Movie &amp; Show Picker
-                </h3>
-                <p className="text-xs text-ink-secondary leading-relaxed">
-                  Filter by genre, mood, and language, put a title on the 30-second ballot, and see
-                  which streaming platforms carry the winner.
+                <h3 className="text-base font-display font-bold text-ink">Movie Decision Maker & Voting</h3>
+                <p className="text-xs text-faint leading-relaxed">
+                  Browse trending TMDB movies, filter by mood, genre, and language, propose movies to the group, vote in real-time, and view direct streaming platform availability badges (Netflix, Prime Video, Disney+).
                 </p>
               </div>
 
-              <div className="editorial-card p-6 space-y-2.5">
+              {/* Game Lounge */}
+              <div className="glass-card p-6 border-border-strong space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="badge-olive inline-flex items-center gap-1.5">
-                    <Gamepad2 size={12} strokeWidth={1.5} /> Game Lounge
+                  <span className="px-3 py-1 rounded-full bg-primary-soft text-primary text-xs font-semibold flex items-center gap-1.5">
+                    🎮 Game Lounge
                   </span>
-                  <span className="text-[11px] font-mono text-ink-muted">Live 30s Vote</span>
+                  <span className="text-[11px] font-mono text-faint">Live Polling</span>
                 </div>
-                <h3 className="text-lg font-serif font-semibold text-ink">
-                  Browser Games &amp; Ballots
-                </h3>
-                <p className="text-xs text-ink-secondary leading-relaxed">
-                  Pick from Skribbl, Gartic, Codenames, Chess, or Ludo and vote Yes, No, or Maybe
-                  before jumping straight into a match.
+                <h3 className="text-base font-display font-bold text-ink">Browser Games & Live Polling</h3>
+                <p className="text-xs text-faint leading-relaxed">
+                  Can't agree on what to play? Select from mini browser games, launch a group poll (Yes, No, Maybe progress bars), and let the host lock in the winning choice.
                 </p>
               </div>
 
-              <div className="editorial-card p-6 space-y-2.5">
+              {/* Study Lounge */}
+              <div className="glass-card p-6 border-primary/30 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="badge-olive inline-flex items-center gap-1.5">
-                    <BookOpen size={12} strokeWidth={1.5} /> Study Lounge
+                  <span className="px-3 py-1 rounded-full bg-primary-soft text-primary text-xs font-semibold flex items-center gap-1.5">
+                    📚 Study Lounge
                   </span>
-                  <span className="text-[11px] font-mono text-ink-muted">Synced Pomodoro</span>
+                  <span className="text-[11px] font-mono text-faint">Synced Pomodoro</span>
                 </div>
-                <h3 className="text-lg font-serif font-semibold text-ink">
-                  Shared Pomodoro &amp; Tasks
-                </h3>
-                <p className="text-xs text-ink-secondary leading-relaxed">
-                  Keep everyone on the same focus/break rhythm with configurable Pomodoro durations
-                  and a private checklist side by side.
+                <h3 className="text-base font-display font-bold text-ink">Pomodoro Timer & Shared Todo List</h3>
+                <p className="text-xs text-faint leading-relaxed">
+                  Synchronized circular SVG countdown timer for Work (25 min) and Break (5 min) phases with audio notifications, alongside personal session todo checklists.
                 </p>
               </div>
 
-              <div className="editorial-card p-6 space-y-2.5">
+              {/* Outing Lounge */}
+              <div className="glass-card p-6 border-mustard/40 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="badge-terracotta inline-flex items-center gap-1.5">
-                    <MapPin size={12} strokeWidth={1.5} /> Outing Lounge
+                  <span className="px-3 py-1 rounded-full bg-mustard-soft text-mustard-text text-xs font-semibold flex items-center gap-1.5">
+                    📍 Outing Lounge
                   </span>
-                  <span className="text-[11px] font-mono text-ink-muted">Midpoint Centroid</span>
+                  <span className="text-[11px] font-mono text-faint">Midpoint Centroid</span>
                 </div>
-                <h3 className="text-lg font-serif font-semibold text-ink">
-                  Squad Midpoint Finder
-                </h3>
-                <p className="text-xs text-ink-secondary leading-relaxed">
-                  Pool everyone&apos;s starting locations, calculate the central midpoint, inspect
-                  places by distance and map snippet, and vote on the winner.
+                <h3 className="text-base font-display font-bold text-ink">Geographic Midpoint Calculator</h3>
+                <p className="text-xs text-faint leading-relaxed">
+                  Every friend submits their GPS location. The platform computes the geographical center point between all members and suggests places equal distance for everyone.
                 </p>
               </div>
             </div>
@@ -473,44 +397,40 @@ const Guide = () => {
 
         {/* ─── SECTION 4: SOCIAL & DIRECT MESSAGES ────────────────────── */}
         {(activeTab === 'all' || activeTab === 'social') && (
-          <section className="editorial-card p-6 sm:p-8 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-hairline pb-5">
+          <section className="glass-card p-6 sm:p-8 space-y-6 border-border-strong">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-5">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-md bg-olive-soft border border-olive-border flex items-center justify-center text-olive">
-                  <MessageSquare size={20} strokeWidth={1.5} />
+                <div className="p-3 rounded-2xl bg-primary-soft text-primary border border-border-strong">
+                  <FiMessageSquare size={28} />
                 </div>
                 <div>
-                  <span className="editorial-kicker text-olive">Social Hub</span>
-                  <h2 className="text-2xl font-serif font-semibold text-ink">
-                    Direct Messages &amp; Trip Memories
-                  </h2>
+                  <span className="text-xs font-semibold text-primary uppercase tracking-wider">Social Hub</span>
+                  <h2 className="text-2xl font-display font-bold text-ink">Direct Messages & Profile Memories</h2>
                 </div>
               </div>
-              <Link to="/messages" className="btn-primary px-4 py-2 text-xs w-fit">
-                <MessageSquare size={14} strokeWidth={1.5} /> Open DMs
-              </Link>
+              <div className="flex gap-2">
+                <Link to="/messages" className="btn-primary !px-4 !py-2 text-xs flex items-center gap-1.5">
+                  <FiMessageSquare size={14} /> Open DMs
+                </Link>
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="editorial-card-alt p-4 space-y-2">
-                <h3 className="font-serif font-semibold text-ink text-base flex items-center gap-2">
-                  <MessageSquare size={15} strokeWidth={1.5} className="text-terracotta" />
-                  Private DMs &amp; Meeting Pins
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="p-4 rounded-xl bg-surface-tint border border-border space-y-2">
+                <h3 className="font-display font-bold text-ink text-base flex items-center gap-2">
+                  💬 Private Direct Messaging
                 </h3>
-                <p className="text-xs text-ink-secondary leading-relaxed">
-                  Connect explicitly via chat requests, drop an embedded map pin for your meetup
-                  spot, and share dashboard outing reminders with tagged friends.
+                <p className="text-xs text-faint leading-relaxed">
+                  Search for users by username, send chat requests, approve incoming connections, and exchange 1-on-1 text messages in real-time. Unread messages trigger pulsing indicators in your Navbar!
                 </p>
               </div>
 
-              <div className="editorial-card-alt p-4 space-y-2">
-                <h3 className="font-serif font-semibold text-ink text-base flex items-center gap-2">
-                  <Camera size={15} strokeWidth={1.5} className="text-olive" />
-                  Trip Memories Diary
+              <div className="p-4 rounded-xl bg-surface-tint border border-border space-y-2">
+                <h3 className="font-display font-bold text-ink text-base flex items-center gap-2">
+                  📸 Profile Photo Memories
                 </h3>
-                <p className="text-xs text-ink-secondary leading-relaxed">
-                  Keep photos and captions from past hangouts on your profile, set to Public,
-                  Friends Only, or Private.
+                <p className="text-xs text-faint leading-relaxed">
+                  Post and preserve photos from your outings on your profile page. Outing memories are stored privately on your profile for visitors and friends who view your profile account.
                 </p>
               </div>
             </div>
@@ -521,43 +441,33 @@ const Guide = () => {
         {(activeTab === 'all' || activeTab === 'faq') && (
           <section className="space-y-6">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-md bg-terracotta-soft border border-terracotta-border flex items-center justify-center text-terracotta">
-                <HelpCircle size={18} strokeWidth={1.5} />
+              <div className="p-2.5 rounded-xl bg-mustard-soft text-mustard-text">
+                <FiHelpCircle size={22} />
               </div>
               <div>
-                <span className="editorial-kicker block">Answers</span>
-                <h2 className="text-2xl font-serif font-semibold text-ink">
-                  Frequently Asked Questions
-                </h2>
+                <h2 className="text-2xl font-display font-bold text-ink">Frequently Asked Questions</h2>
+                <p className="text-xs text-faint">Got questions? We've got answers.</p>
               </div>
             </div>
 
             <div className="space-y-3">
               {faqList.map((item, idx) => (
-                <div key={idx} className="editorial-card overflow-hidden">
+                <div key={idx} className="glass-card overflow-hidden transition-all border-border">
                   <button
                     onClick={() => toggleFaq(idx)}
-                    className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 hover:bg-surface-alt/60 transition-colors cursor-pointer"
+                    className="w-full p-4 sm:p-5 text-left flex items-center justify-between gap-4 hover:bg-primary-soft transition-colors cursor-pointer"
                   >
-                    <span className="font-serif font-semibold text-ink text-sm sm:text-base">
+                    <span className="font-display font-semibold text-ink text-sm sm:text-base">
                       {item.q}
                     </span>
                     {openFaq === idx ? (
-                      <ChevronUp
-                        size={18}
-                        strokeWidth={1.5}
-                        className="text-terracotta flex-shrink-0"
-                      />
+                      <FiChevronUp size={18} className="text-primary flex-shrink-0" />
                     ) : (
-                      <ChevronDown
-                        size={18}
-                        strokeWidth={1.5}
-                        className="text-ink-muted flex-shrink-0"
-                      />
+                      <FiChevronDown size={18} className="text-faint flex-shrink-0" />
                     )}
                   </button>
                   {openFaq === idx && (
-                    <div className="px-4 pb-5 sm:px-5 text-xs sm:text-sm text-ink-secondary leading-relaxed border-t border-hairline pt-3.5">
+                    <div className="px-4 pb-5 sm:px-5 text-xs text-faint leading-relaxed border-t border-border pt-3">
                       {item.a}
                     </div>
                   )}
@@ -568,24 +478,24 @@ const Guide = () => {
         )}
 
         {/* ─── CALL TO ACTION BANNER ─────────────────────────────────── */}
-        <div className="editorial-card border-hairline-strong bg-surface-alt p-8 sm:p-12 text-center space-y-5">
-          <Logo className="w-11 h-11 mx-auto" />
-          <h2 className="text-3xl font-serif font-semibold text-ink">
-            Stop asking. Start going.
+        <div className="glass-card p-8 sm:p-12 text-center space-y-6 bg-gradient-to-r from-primary-soft via-purple-500/10 to-mustard-soft border-primary/30">
+          <Logo className="w-12 h-12 mx-auto" />
+          <h2 className="text-3xl font-display font-extrabold text-ink">
+            Ready to Find Your Next Favorite Spot?
           </h2>
-          <p className="text-ink-secondary text-sm max-w-lg mx-auto leading-relaxed">
-            Scout spots solo or spin up a 6-character lobby to settle tonight&apos;s plans in half
-            a minute.
+          <p className="text-faint text-sm max-w-xl mx-auto">
+            Stop endlessly texting group chats. Explore spots solo or create a room to hang out with friends right now.
           </p>
           <div className="flex flex-wrap justify-center gap-3 pt-2">
-            <Link to="/explore" className="btn-primary px-6 py-3 text-sm">
-              <Compass size={16} strokeWidth={1.5} /> Start Exploring
+            <Link to="/explore" className="btn-primary !px-6 !py-3 text-sm flex items-center gap-2">
+              <FiCompass size={18} /> Start Exploring Solo
             </Link>
-            <Link to="/create-room" className="btn-secondary px-6 py-3 text-sm">
-              <Users size={16} strokeWidth={1.5} /> Create a Room
+            <Link to="/create-room" className="btn-secondary !px-6 !py-3 text-sm flex items-center gap-2">
+              <FiUsers size={18} /> Create a Room
             </Link>
           </div>
         </div>
+
       </div>
     </div>
   );

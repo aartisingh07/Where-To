@@ -1,5 +1,4 @@
-import { useEffect } from 'react';
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
 import Navbar from './components/layout/Navbar';
 import Home from './pages/Home';
@@ -24,8 +23,8 @@ const ProtectedRoute = ({ children }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center">
-        <div className="w-7 h-7 border-2 border-hairline-strong border-t-terracotta rounded-full animate-spin" />
+      <div className="min-h-screen bg-dark-900 flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-primary-500/30 border-t-primary-500 rounded-full animate-spin" />
       </div>
     );
   }
@@ -39,8 +38,8 @@ const GuestRoute = ({ children }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center">
-        <div className="w-7 h-7 border-2 border-hairline-strong border-t-terracotta rounded-full animate-spin" />
+      <div className="min-h-screen bg-dark-900 flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-primary-500/30 border-t-primary-500 rounded-full animate-spin" />
       </div>
     );
   }
@@ -50,34 +49,22 @@ const GuestRoute = ({ children }) => {
 
 function App() {
   const { loading } = useAuth();
-  const location = useLocation();
-
-  // Pause decorative looping CSS animations when tab is hidden
-  useEffect(() => {
-    const handleVisibility = () => {
-      document.documentElement.dataset.tabHidden = document.hidden ? 'true' : 'false';
-    };
-    handleVisibility();
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, []);
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-canvas flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-8 h-8 border-2 border-hairline-strong border-t-terracotta rounded-full animate-spin" />
-          <p className="text-ink-muted text-sm">Opening journal...</p>
+      <div className="min-h-screen bg-dark-900 flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="w-10 h-10 border-2 border-primary-500/30 border-t-primary-500 rounded-full animate-spin" />
+          <p className="text-white/30 text-sm">Loading...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-canvas text-ink flex flex-col justify-between">
+    <div className="min-h-screen bg-dark-900 flex flex-col justify-between">
       <Navbar />
       <main className="flex-1">
-        <div key={location.pathname} className="page-transition">
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/explore" element={<Explore />} />
@@ -152,7 +139,6 @@ function App() {
           {/* Catch-all redirect */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-        </div>
       </main>
       <Footer />
     </div>

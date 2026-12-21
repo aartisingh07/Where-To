@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { placeService } from '../services/placeService';
-import { MapPin, Navigation, Trash2, Compass } from 'lucide-react';
+import { FiMapPin, FiNavigation, FiTrash2, FiCompass } from 'react-icons/fi';
 import { toast } from 'react-toastify';
-import EditorialMapSnippet from '../components/common/EditorialMapSnippet';
 
 const SavedPlaces = () => {
   const navigate = useNavigate();
@@ -32,123 +31,93 @@ const SavedPlaces = () => {
     try {
       await placeService.deleteSavedPlace(id);
       setSavedPlaces((prev) => prev.filter((p) => p._id !== id));
-      toast.success('Place removed');
-    } catch {
+      toast.success('Place removed successfully');
+    } catch (err) {
       toast.error('Could not remove place');
     }
   };
 
   return (
-    <div className="min-h-screen bg-canvas pt-24 pb-16 px-4 sm:px-6 text-left">
-      <div className="max-w-4xl mx-auto">
+    <div className="min-h-screen bg-canvas bg-grid pt-24 pb-12 px-4 text-left">
+      <div className="max-w-4xl mx-auto relative z-10">
+        
         {/* Page Header */}
-        <div className="border-b border-hairline pb-6 mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 animate-fade-in">
-          <div>
-            <span className="editorial-kicker block mb-1.5">Bookmark Index</span>
-            <h1 className="font-serif font-semibold text-3xl sm:text-4xl text-ink">
-              Saved Places
-            </h1>
-            <p className="text-ink-secondary text-sm mt-1">
-              Spots you tucked away for the next time someone asks where to go.
-            </p>
+        <div className="flex items-center gap-3 mb-8 animate-fade-in">
+          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-soft to-primary-soft p-0.5 flex items-center justify-center">
+            <div className="w-full h-full rounded-xl bg-surface flex items-center justify-center">
+              <FiMapPin className="text-primary" size={20} />
+            </div>
           </div>
-          {savedPlaces.length > 0 && (
-            <button onClick={() => navigate('/explore')} className="btn-secondary text-xs self-start">
-              <Compass size={14} strokeWidth={1.5} />
-              Explore More
-            </button>
-          )}
+          <div>
+            <h1 className="font-display font-bold text-2xl text-ink">Saved Places</h1>
+            <p className="text-faint text-xs mt-0.5">Explore your favorite destinations and plan routes</p>
+          </div>
         </div>
 
-        {/* Saved Places Grid */}
+        {/* Saved Places Grid/List */}
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {[1, 2, 3, 4].map((i) => (
-              <div
-                key={i}
-                className="editorial-card p-5 h-36 bg-surface-alt animate-pulse"
-              />
+              <div key={i} className="glass-card p-5 h-24 skeleton rounded-2xl animate-pulse" />
             ))}
           </div>
         ) : savedPlaces.length === 0 ? (
-          <div className="editorial-card p-10 sm:p-12 text-center max-w-md mx-auto animate-fade-in">
-            <div className="w-12 h-12 rounded-md bg-terracotta-soft border border-terracotta-border flex items-center justify-center text-terracotta mx-auto mb-4">
-              <MapPin size={22} strokeWidth={1.5} />
-            </div>
-            <h3 className="font-serif font-semibold text-ink text-xl mb-2">
-              Your shortlist is empty
-            </h3>
-            <p className="text-ink-secondary text-sm mb-6 leading-relaxed">
-              Browse cafes, parks, and viewpoints in Explore and save your favorites here.
+          <div className="glass-card p-12 text-center max-w-md mx-auto animate-scale-in">
+            <FiMapPin className="text-faint mx-auto mb-4" size={40} />
+            <h3 className="font-display font-bold text-ink text-lg mb-1">Your bucket list is empty</h3>
+            <p className="text-faint text-sm mb-6 leading-relaxed">
+              Start exploring top cafes, theatres, and sightseeing destinations in Where To? and save them here!
             </p>
-            <button
-              onClick={() => navigate('/explore')}
-              className="btn-primary text-sm mx-auto"
+            <button 
+              onClick={() => navigate('/explore')} 
+              className="btn-primary flex items-center gap-2 mx-auto text-sm cursor-pointer"
             >
-              <Compass size={15} strokeWidth={1.5} />
-              Explore Destinations
+              <FiCompass size={16} />
+              Explore destinations
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 animate-fade-in">
-            {savedPlaces.map((place, index) => {
-              const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`;
-              return (
-                <div
-                  key={place._id}
-                  className="editorial-card-hover overflow-hidden flex flex-col justify-between"
-                >
-                  <EditorialMapSnippet
-                    lat={place.lat}
-                    lng={place.lng}
-                    label={place.name}
-                    mapsUrl={mapsUrl}
-                    heightClass="h-28"
-                    compact
-                  />
-
-                  <div className="p-4 flex items-start justify-between gap-3">
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 mb-1.5">
-                        <span className="editorial-kicker">
-                          {String(index + 1).padStart(2, '0')}
-                        </span>
-                        <span className="badge-neutral">{place.category}</span>
-                      </div>
-                      <h3 className="font-serif text-ink font-semibold text-lg truncate">
-                        {place.name}
-                      </h3>
-                      <p className="text-ink-muted text-xs mt-1 font-mono truncate">
-                        {place.lat?.toFixed(4)}, {place.lng?.toFixed(4)}
-                      </p>
-                    </div>
-
-                    <div className="flex items-center gap-1.5 flex-shrink-0 pt-1">
-                      <a
-                        href={mapsUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="btn-secondary w-8 h-8 p-0"
-                        title="Get Directions"
-                        aria-label={`Directions to ${place.name}`}
-                      >
-                        <Navigation size={13} strokeWidth={1.5} />
-                      </a>
-                      <button
-                        onClick={() => handleDeletePlace(place._id)}
-                        className="w-8 h-8 rounded-md bg-terracotta-soft border border-terracotta-border flex items-center justify-center text-terracotta hover:bg-terracotta hover:text-onaccent transition-colors cursor-pointer"
-                        title="Remove Location"
-                        aria-label={`Remove ${place.name}`}
-                      >
-                        <Trash2 size={13} strokeWidth={1.5} />
-                      </button>
-                    </div>
-                  </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-slide-up">
+            {savedPlaces.map((place) => (
+              <div 
+                key={place._id} 
+                className="glass-card p-5 flex items-start gap-4 border border-border bg-surface-tint hover:bg-primary-soft hover:border-border transition-all duration-300 group rounded-2xl relative"
+              >
+                <div className="w-10 h-10 rounded-xl bg-primary-soft flex items-center justify-center flex-shrink-0 text-primary group-hover:scale-105 transition-transform">
+                  <FiMapPin size={18} />
                 </div>
-              );
-            })}
+                <div className="flex-1 min-w-0 pr-12">
+                  <h3 className="text-ink font-bold text-sm truncate">{place.name}</h3>
+                  <span className="inline-block text-[10px] font-semibold text-primary bg-primary-soft border border-primary/30 rounded-full px-2.5 py-0.5 mt-1.5 uppercase tracking-wide">
+                    {place.category}
+                  </span>
+                  <p className="text-faint text-[10px] mt-2 truncate font-mono">
+                    Coords: {place.lat?.toFixed(4)}, {place.lng?.toFixed(4)}
+                  </p>
+                </div>
+                <div className="absolute right-4 top-1/2 -translate-y-1/2 flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <a
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${place.lat},${place.lng}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-8 h-8 rounded-lg bg-primary-soft flex items-center justify-center text-primary hover:bg-primary-hover/25 transition-colors"
+                    title="Get Directions"
+                  >
+                    <FiNavigation size={14} />
+                  </a>
+                  <button
+                    onClick={() => handleDeletePlace(place._id)}
+                    className="w-8 h-8 rounded-lg bg-danger-soft flex items-center justify-center text-danger hover:bg-danger-soft transition-colors cursor-pointer"
+                    title="Remove Location"
+                  >
+                    <FiTrash2 size={14} />
+                  </button>
+                </div>
+              </div>
+            ))}
           </div>
         )}
+
       </div>
     </div>
   );

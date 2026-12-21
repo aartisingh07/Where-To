@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
 import useGeolocation from '../../hooks/useGeolocation';
-import { MapPin, Users, CheckCircle2 } from 'lucide-react';
+import { FiMapPin, FiCompass, FiUsers, FiCheckCircle } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 
 const MOODS = [
-  { id: 'chill', label: 'Chill' },
-  { id: 'foodie', label: 'Foodie' },
-  { id: 'adventure', label: 'Adventure' },
-  { id: 'romantic', label: 'Romantic' },
-  { id: 'study', label: 'Study' },
+  { id: 'chill', label: 'Chill 🌳' },
+  { id: 'foodie', label: 'Foodie 🍔' },
+  { id: 'adventure', label: 'Adventure 🏂' },
+  { id: 'romantic', label: 'Romantic 🌅' },
+  { id: 'study', label: 'Study 📚' },
 ];
 
 const OutingFilters = ({ socket, roomId, isHost, submissions = [], onFindPlaces }) => {
@@ -20,9 +20,10 @@ const OutingFilters = ({ socket, roomId, isHost, submissions = [], onFindPlaces 
     diet: 'any',
     foodType: 'any',
     budget: 'any',
-    adventureType: 'any',
+    adventureType: 'any'
   });
 
+  // Automatically fetch location on mount
   useEffect(() => {
     getLocation();
   }, []);
@@ -45,45 +46,46 @@ const OutingFilters = ({ socket, roomId, isHost, submissions = [], onFindPlaces 
     });
 
     setSubmitted(true);
-    toast.success('Preferences shared.');
+    toast.success('Your preferences submitted! 📍');
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto flex flex-col md:flex-row gap-6 animate-fade-in pb-8">
-      {/* 1. Preference Form */}
-      <div className="flex-1 editorial-card p-6">
-        <div className="flex items-center gap-2 pb-3 mb-5 border-b border-hairline">
-          <MapPin size={16} strokeWidth={1.5} className="text-terracotta" />
-          <h3 className="font-serif font-semibold text-ink text-lg">Your Starting Spot &amp; Mood</h3>
-        </div>
+    <div className="w-full max-w-4xl mx-auto flex flex-col md:flex-row gap-6 animate-slide-up pb-8">
+      {/* 1. Selection & Submission Panel */}
+      <div className="flex-1 glass-card p-6 border-border">
+        <h3 className="font-display font-semibold text-ink text-base mb-6 flex items-center gap-2">
+          <FiMapPin className="text-primary" /> Set Your Preference
+        </h3>
 
         <div className="space-y-5">
-          {/* Coordinates */}
+          {/* Location Status */}
           <div>
-            <label className="block editorial-kicker mb-2">Your Coordinates</label>
-            <div className="flex items-center gap-3 bg-surface-alt rounded-[6px] p-3 border border-hairline">
+            <label className="block text-faint text-xs font-semibold uppercase tracking-wider mb-2">
+              Your Coordinates
+            </label>
+            <div className="flex items-center gap-3 bg-surface-tint rounded-xl p-3 border border-border">
               {geoLoading ? (
-                <div className="flex items-center gap-2 text-xs text-ink-secondary">
-                  <div className="w-3.5 h-3.5 border-2 border-hairline-strong border-t-terracotta rounded-full animate-spin" />
-                  <span>Finding your location...</span>
+                <div className="flex items-center gap-2 text-xs text-faint">
+                  <div className="w-4 h-4 border border-border-strong border-t-primary-500 rounded-full animate-spin" />
+                  <span>Acquiring location...</span>
                 </div>
               ) : location.lat ? (
                 <div className="flex items-center justify-between w-full">
-                  <span className="text-xs text-olive flex items-center gap-1.5 font-semibold">
-                    <CheckCircle2 size={14} strokeWidth={1.5} /> Location Ready
+                  <span className="text-xs text-primary flex items-center gap-1.5 font-medium">
+                    <FiCheckCircle /> Location Acquired
                   </span>
-                  <span className="text-[11px] text-ink-muted font-mono">
+                  <span className="text-[10px] text-faint font-mono">
                     {location.lat.toFixed(4)}, {location.lng.toFixed(4)}
                   </span>
                 </div>
               ) : (
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between w-full gap-2">
-                  <span className="text-xs text-terracotta">
-                    {geoError || 'Location permission needed.'}
+                  <span className="text-xs text-danger leading-tight">
+                    {geoError || 'Location permissions needed.'}
                   </span>
                   <button
                     onClick={getLocation}
-                    className="text-xs font-semibold text-terracotta underline text-left cursor-pointer"
+                    className="text-xs font-bold text-primary hover:text-primary underline text-left"
                   >
                     Grant Access
                   </button>
@@ -92,20 +94,22 @@ const OutingFilters = ({ socket, roomId, isHost, submissions = [], onFindPlaces 
             </div>
           </div>
 
-          {/* Mood */}
+          {/* Mood Selector */}
           <div>
-            <label className="block editorial-kicker mb-2">Vibe</label>
+            <label className="block text-faint text-xs font-semibold uppercase tracking-wider mb-2">
+              Select Mood
+            </label>
             <div className="flex flex-wrap gap-2">
               {MOODS.map((m) => (
                 <button
                   key={m.id}
                   disabled={submitted}
                   onClick={() => setMood(m.id)}
-                  className={`px-3.5 py-1.5 rounded-[4px] text-xs font-semibold border transition-colors cursor-pointer ${
-                    mood === m.id
-                      ? 'bg-terracotta-soft border-terracotta-border text-terracotta'
-                      : 'bg-surface-alt border-hairline text-ink-secondary hover:text-ink'
-                  }`}
+                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-all duration-200 cursor-pointer
+                    ${mood === m.id
+                      ? 'bg-primary-soft border-primary/30 text-primary'
+                      : 'bg-surface-tint border-border text-muted hover:bg-primary-soft'
+                    }`}
                 >
                   {m.label}
                 </button>
@@ -113,55 +117,59 @@ const OutingFilters = ({ socket, roomId, isHost, submissions = [], onFindPlaces 
             </div>
           </div>
 
-          {/* Sub-Filters */}
+          {/* Sub-Filters Panel (shown when Foodie or Adventure is selected) */}
           {!submitted && mood === 'foodie' && (
-            <div className="bg-surface-alt p-4 rounded-[6px] border border-hairline space-y-4">
-              <p className="editorial-kicker">Foodie Preferences</p>
+            <div className="bg-surface-tint p-4 rounded-xl border border-border space-y-4 animate-slide-up">
+              <p className="text-[10px] uppercase font-bold text-faint tracking-wider">Customize Foodie Vibe</p>
+              
               <div className="grid grid-cols-2 gap-3">
+                {/* Diet */}
                 <div>
-                  <label className="block text-ink-muted text-[11px] mb-1 font-medium">Diet</label>
+                  <label className="block text-faint text-[10px] mb-1 font-semibold">Diet Preference</label>
                   <select
                     value={subFilters.diet}
-                    onChange={(e) => setSubFilters((prev) => ({ ...prev, diet: e.target.value }))}
-                    className="input-field !py-1.5 text-xs cursor-pointer"
+                    onChange={(e) => setSubFilters(prev => ({ ...prev, diet: e.target.value }))}
+                    className="w-full bg-canvas border border-border text-ink rounded-lg p-1.5 text-xs focus:outline-none focus:border-primary/30 cursor-pointer"
                   >
-                    <option value="any">Any Food</option>
-                    <option value="veg">Veg Only</option>
+                    <option value="any">🍔 Any Food</option>
+                    <option value="veg">🥗 Veg Only</option>
                   </select>
                 </div>
+
+                {/* Food Type */}
                 <div>
-                  <label className="block text-ink-muted text-[11px] mb-1 font-medium">Style</label>
+                  <label className="block text-faint text-[10px] mb-1 font-semibold">Food Category</label>
                   <select
                     value={subFilters.foodType}
-                    onChange={(e) => setSubFilters((prev) => ({ ...prev, foodType: e.target.value }))}
-                    className="input-field !py-1.5 text-xs cursor-pointer"
+                    onChange={(e) => setSubFilters(prev => ({ ...prev, foodType: e.target.value }))}
+                    className="w-full bg-canvas border border-border text-ink rounded-lg p-1.5 text-xs focus:outline-none focus:border-primary/30 cursor-pointer"
                   >
-                    <option value="any">All Options</option>
-                    <option value="junk_food">Quick Bites</option>
-                    <option value="cuisine">Sit-down Dining</option>
-                    <option value="food_cart">Street Carts</option>
+                    <option value="any">🍽️ All Options</option>
+                    <option value="junk_food">🍟 Junk Food</option>
+                    <option value="cuisine">🍷 Fine Dining</option>
+                    <option value="food_cart">🚚 Street Carts / Trucks</option>
                   </select>
                 </div>
               </div>
 
+              {/* Budget selector */}
               <div>
-                <label className="block text-ink-muted text-[11px] mb-1.5 font-medium">Budget</label>
+                <label className="block text-faint text-[10px] mb-1.5 font-semibold">Budget Category</label>
                 <div className="flex gap-2">
                   {[
-                    { id: 'any', label: 'Any' },
-                    { id: 'cheap', label: '$' },
-                    { id: 'moderate', label: '$$' },
-                    { id: 'expensive', label: '$$$' },
-                  ].map((opt) => (
+                    { id: 'any', label: 'All' },
+                    { id: 'cheap', label: '$ (Cheap)' },
+                    { id: 'moderate', label: '$$ (Mod)' },
+                    { id: 'expensive', label: '$$$ (Prem)' }
+                  ].map(opt => (
                     <button
                       key={opt.id}
                       type="button"
-                      onClick={() => setSubFilters((prev) => ({ ...prev, budget: opt.id }))}
-                      className={`flex-1 py-1.5 rounded-[4px] text-xs font-semibold border transition-colors cursor-pointer ${
-                        subFilters.budget === opt.id
-                          ? 'bg-olive-soft border-olive-border text-olive'
-                          : 'bg-surface border-hairline text-ink-secondary hover:text-ink'
-                      }`}
+                      onClick={() => setSubFilters(prev => ({ ...prev, budget: opt.id }))}
+                      className={`flex-1 py-1 rounded-lg text-[10px] font-semibold border transition-all cursor-pointer
+                        ${subFilters.budget === opt.id
+                          ? 'bg-primary-soft border-primary/30 text-primary'
+                          : 'bg-surface-tint border-border text-muted hover:bg-primary-soft'}`}
                     >
                       {opt.label}
                     </button>
@@ -172,27 +180,30 @@ const OutingFilters = ({ socket, roomId, isHost, submissions = [], onFindPlaces 
           )}
 
           {!submitted && mood === 'adventure' && (
-            <div className="bg-surface-alt p-4 rounded-[6px] border border-hairline space-y-2">
-              <p className="editorial-kicker">Adventure Type</p>
-              <select
-                value={subFilters.adventureType}
-                onChange={(e) => setSubFilters((prev) => ({ ...prev, adventureType: e.target.value }))}
-                className="input-field !py-2 text-xs cursor-pointer"
-              >
-                <option value="any">Any Adventure</option>
-                <option value="nature">Nature &amp; Forests</option>
-                <option value="beach">Beaches &amp; Water</option>
-                <option value="mountains">Mountain Peaks</option>
-                <option value="sports">Sports &amp; Turf</option>
-              </select>
+            <div className="bg-surface-tint p-4 rounded-xl border border-border space-y-3 animate-slide-up">
+              <p className="text-[10px] uppercase font-bold text-faint tracking-wider">Customize Adventure Vibe</p>
+              <div>
+                <label className="block text-faint text-[10px] mb-1.5 font-semibold">Adventure Category</label>
+                <select
+                  value={subFilters.adventureType}
+                  onChange={(e) => setSubFilters(prev => ({ ...prev, adventureType: e.target.value }))}
+                  className="w-full bg-canvas border border-border text-ink rounded-lg p-2 text-xs focus:outline-none focus:border-primary/30 cursor-pointer"
+                >
+                  <option value="any">🧗 Any Adventure</option>
+                  <option value="nature">🌳 Nature & Forests</option>
+                  <option value="beach">🌊 Beaches & Water bodies</option>
+                  <option value="mountains">🏔️ Mountain Peaks</option>
+                  <option value="sports">⚽ Sports Centers</option>
+                </select>
+              </div>
             </div>
           )}
 
           {/* Distance Slider */}
           <div>
             <div className="flex justify-between text-xs font-semibold mb-2">
-              <span className="editorial-kicker">Search Radius</span>
-              <span className="text-terracotta font-mono">{(distance / 1000).toFixed(1)} km</span>
+              <span className="text-faint uppercase tracking-wider">Search Radius</span>
+              <span className="text-primary">{(distance / 1000).toFixed(1)} km</span>
             </div>
             <input
               type="range"
@@ -202,61 +213,61 @@ const OutingFilters = ({ socket, roomId, isHost, submissions = [], onFindPlaces 
               disabled={submitted}
               value={distance}
               onChange={(e) => setDistance(Number(e.target.value))}
-              className="w-full h-1.5 bg-surface-alt rounded-sm appearance-none cursor-pointer accent-terracotta"
+              className="w-full h-1 bg-surface-tint rounded-lg appearance-none cursor-pointer accent-primary-500"
             />
           </div>
 
+          {/* Submit preferences */}
           <button
             onClick={handleSubPreference}
             disabled={submitted || geoLoading || !location.lat}
-            className="w-full btn-primary py-2.5 text-xs"
+            className="w-full btn-primary py-2.5 rounded-xl text-xs font-bold"
           >
-            {submitted ? 'Preferences Submitted' : 'Submit My Spot'}
+            {submitted ? 'Preferences Logged' : 'Submit Preference'}
           </button>
         </div>
       </div>
 
-      {/* 2. Squad Submission Status */}
-      <div className="w-full md:w-80 editorial-card p-6 flex flex-col justify-between">
+      {/* 2. Group Submission Progress */}
+      <div className="w-full md:w-80 glass-card p-6 border-border flex flex-col justify-between">
         <div>
-          <div className="flex items-center gap-2 pb-3 mb-4 border-b border-hairline">
-            <Users size={16} strokeWidth={1.5} className="text-olive" />
-            <h3 className="font-serif font-semibold text-ink text-lg">Squad Check-In</h3>
-          </div>
+          <h3 className="font-display font-semibold text-ink text-base mb-6 flex items-center gap-2">
+            <FiUsers className="text-primary" /> Group Status
+          </h3>
 
-          <div className="space-y-2 max-h-52 overflow-y-auto pr-1">
+          <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
             {submissions.length === 0 ? (
-              <p className="text-ink-muted text-xs italic py-4">Waiting for friends to drop their spots...</p>
+              <p className="text-faint text-xs italic">Waiting for submissions...</p>
             ) : (
               submissions.map((sub) => (
-                <div
-                  key={sub.userId}
-                  className="flex items-center justify-between p-2.5 rounded-[6px] bg-surface-alt border border-hairline"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-6 h-6 rounded-full bg-olive-soft border border-olive-border flex items-center justify-center text-[10px] font-semibold text-olive uppercase">
+                <div key={sub.userId} className="flex items-center justify-between p-2 rounded-lg bg-white/2 border border-border-strong/3">
+                  <div className="flex items-center gap-2">
+                    <div className="w-5 h-5 rounded-full bg-primary-soft flex items-center justify-center text-[10px] font-bold text-ink uppercase">
                       {(sub.username || 'U')[0]}
                     </div>
-                    <span className="text-xs text-ink font-medium truncate">{sub.username || 'Friend'}</span>
+                    <span className="text-xs text-muted font-medium truncate max-w-[120px]">{sub.username || 'Squad Member'}</span>
                   </div>
-                  <span className="badge-olive">Ready</span>
+                  <span className="text-[10px] bg-sage-soft text-primary px-2 py-0.5 rounded-full font-bold">
+                    Acquired
+                  </span>
                 </div>
               ))
             )}
           </div>
         </div>
 
+        {/* Host controls */}
         {isHost && (
-          <div className="border-t border-hairline pt-4 mt-6">
+          <div className="border-t border-border pt-4 mt-6">
             <button
               onClick={onFindPlaces}
               disabled={submissions.length === 0}
-              className="w-full btn-olive py-2.5 text-xs"
+              className="w-full btn-primary py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-primary to-primary-hover hover:from-primary hover:to-primary-hover hover:shadow-card-hover text-primary-foreground disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              Find Midpoint &amp; Spots
+              Aggregate Midpoint & Search
             </button>
-            <p className="text-[11px] text-ink-muted text-center mt-2 leading-tight">
-              Finds the central spot fair to everyone checked in.
+            <p className="text-[10px] text-faint text-center mt-2 leading-tight">
+              Combines everyone's location to search places fair to all.
             </p>
           </div>
         )}

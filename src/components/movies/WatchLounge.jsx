@@ -20,8 +20,9 @@ const WatchLounge = ({ onPropose }) => {
     try {
       const data = await movieService.discoverMovies(filters);
       setMovies(data.movies || []);
-    } catch {
+    } catch (err) {
       toast.error('Failed to retrieve movies. Using fallback suggestions.');
+      // If server error, get fallback from controller or hardcode stub
       setMovies([]);
     } finally {
       setLoading(false);
@@ -29,14 +30,11 @@ const WatchLounge = ({ onPropose }) => {
   };
 
   return (
-    <div className="flex-1 flex flex-col p-6 md:p-8 overflow-y-auto max-w-5xl mx-auto w-full animate-fade-in">
-      <div className="border-b border-hairline pb-5 mb-7">
-        <span className="editorial-kicker block mb-1.5">Screening Guide</span>
-        <h2 className="font-serif font-semibold text-2xl sm:text-3xl text-ink mb-1">
-          Watch Lounge
-        </h2>
-        <p className="text-ink-secondary text-sm">
-          Browse films or series together, then put a contender up for a quick squad vote.
+    <div className="flex-1 flex flex-col p-6 overflow-y-auto max-w-5xl mx-auto w-full">
+      <div className="text-center mb-8">
+        <h2 className="font-display font-bold text-2xl text-ink mb-2">🎬 Watch Lounge</h2>
+        <p className="text-faint text-sm">
+          Discover films or TV shows, and vote on what to watch next together.
         </p>
       </div>
 
@@ -45,28 +43,26 @@ const WatchLounge = ({ onPropose }) => {
 
       {/* Results */}
       {loading ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pb-8">
+        /* Loading Skeletons */
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-8">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div
-              key={i}
-              className="h-52 w-full rounded-md bg-surface-alt border border-hairline animate-pulse"
-            />
+            <div key={i} className="skeleton h-52 w-full animate-pulse" />
           ))}
         </div>
       ) : movies.length > 0 ? (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 pb-8">
+        /* Results Grid */
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 pb-8">
           {movies.map((movie) => (
             <MovieCard key={movie.id} movie={movie} onPropose={onPropose} />
           ))}
         </div>
       ) : hasSearched ? (
-        <div className="editorial-card p-8 text-center max-w-md mx-auto">
-          <p className="text-ink-secondary text-sm mb-4">
-            No titles matched those filters.
-          </p>
+        /* Empty State */
+        <div className="text-center py-12 glass-card p-8 border-border">
+          <p className="text-faint text-sm">No results match your selected filters.</p>
           <button
             onClick={() => handleSearch({ genres: [], mood: 'feel-good', language: 'en' })}
-            className="btn-secondary text-xs"
+            className="mt-4 text-xs font-semibold text-primary hover:text-primary"
           >
             Reset Filters
           </button>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Play, Pause, RotateCcw, Coffee, BookOpen } from 'lucide-react';
+import { FiPlay, FiPause, FiRotateCcw, FiCoffee, FiBookOpen } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 
 const PomodoroTimer = ({ socket, roomId }) => {
@@ -33,8 +33,8 @@ const PomodoroTimer = ({ socket, roomId }) => {
     socket.on('timer-cycle-complete', ({ mode }) => {
       toast.success(
         mode === 'work'
-          ? 'Break finished — back to your session.'
-          : 'Focus block complete. Take a short breather.'
+          ? '💪 Break finished! Time to lock in!'
+          : '☕ Work session complete! Take a break.'
       );
     });
 
@@ -67,44 +67,50 @@ const PomodoroTimer = ({ socket, roomId }) => {
   // Calculate SVG stroke offset
   const radius = 90;
   const circumference = 2 * Math.PI * radius;
-  const percentage = duration > 0 ? timeLeft / duration : 0;
+  const percentage = duration > 0 ? (timeLeft / duration) : 0;
   const strokeDashoffset = circumference - percentage * circumference;
 
   const isWork = mode === 'work';
 
   return (
-    <div className="editorial-card p-6 sm:p-7 flex flex-col items-center text-center justify-center max-w-sm w-full mx-auto">
-      <div className="flex items-center justify-between w-full mb-6 pb-3.5 border-b border-hairline">
-        <span className="editorial-kicker">Shared Timer</span>
+    <div className="glass-card p-6 flex flex-col items-center text-center justify-center max-w-sm w-full mx-auto relative overflow-hidden">
+      {/* Dynamic Background Glow */}
+      <div className={`absolute top-0 right-0 w-32 h-32 rounded-full blur-[80px] pointer-events-none transition-all duration-500
+        ${isWork ? 'bg-primary-soft' : 'bg-sage-soft'}`}
+      />
+
+      <div className="flex items-center gap-1.5 mb-6">
         {isWork ? (
-          <span className="badge-terracotta inline-flex items-center gap-1.5">
-            <BookOpen size={11} strokeWidth={1.5} /> Focus Session
+          <span className="inline-flex items-center gap-1 bg-primary-soft border border-primary/30 text-primary text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+            <FiBookOpen size={10} /> Focus Session
           </span>
         ) : (
-          <span className="badge-olive inline-flex items-center gap-1.5">
-            <Coffee size={11} strokeWidth={1.5} /> Short Break
+          <span className="inline-flex items-center gap-1 bg-sage-soft border border-primary/30 text-primary text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider">
+            <FiCoffee size={10} /> Short Break
           </span>
         )}
       </div>
 
-      {/* Calm typographic SVG progress dial */}
+      {/* SVG Progress Ring */}
       <div className="relative w-52 h-52 mb-6">
         <svg className="w-full h-full transform -rotate-90" viewBox="0 0 200 200">
+          {/* Background track */}
           <circle
             cx="100"
             cy="100"
             r={radius}
             fill="transparent"
-            stroke="var(--border-hairline)"
-            strokeWidth="3"
+            stroke="rgba(255,255,255,0.03)"
+            strokeWidth="8"
           />
+          {/* Active progress */}
           <circle
             cx="100"
             cy="100"
             r={radius}
             fill="transparent"
-            stroke={isWork ? 'var(--accent-terracotta)' : 'var(--accent-olive)'}
-            strokeWidth="4"
+            stroke={isWork ? '#7c3aed' : '#0df2c9'}
+            strokeWidth="8"
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
             strokeLinecap="round"
@@ -114,82 +120,75 @@ const PomodoroTimer = ({ socket, roomId }) => {
 
         {/* Center Countdown Display */}
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-5xl font-serif font-semibold text-ink tracking-tight leading-none mb-1.5 tabular-nums">
+          <span className="text-4xl font-mono font-black text-ink tracking-tight leading-none mb-1">
             {formatTime(timeLeft)}
           </span>
-          <span className="editorial-kicker">
-            {isRunning ? (isWork ? 'In Session' : 'Resting') : 'Paused'}
+          <span className="text-[10px] text-faint uppercase tracking-widest font-bold">
+            {isRunning ? 'Locked In' : 'Paused'}
           </span>
         </div>
       </div>
 
       {/* Timer Controls */}
-      <div className="flex items-center gap-3 w-full justify-center">
+      <div className="flex items-center gap-4 relative z-10 w-full justify-center">
         <button
           onClick={handleReset}
-          className="btn-secondary w-11 h-11 p-0"
+          className="w-10 h-10 rounded-xl bg-surface-tint border border-border flex items-center justify-center text-muted hover:bg-primary-soft hover:text-ink transition-all duration-200"
           title="Reset Timer"
-          aria-label="Reset timer"
         >
-          <RotateCcw size={16} strokeWidth={1.5} />
+          <FiRotateCcw size={15} />
         </button>
 
         {!isRunning ? (
           <button
             onClick={handleStart}
-            className={`px-7 h-11 rounded-md font-medium text-sm inline-flex items-center justify-center gap-2 transition-colors ${
-              isWork ? 'btn-primary' : 'btn-olive'
-            }`}
+            className={`w-14 h-14 rounded-2xl flex items-center justify-center text-primary-foreground shadow-card transition-all duration-200 transform hover:scale-105 active:scale-95
+              ${isWork
+                ? 'bg-primary hover:bg-primary-hover hover:shadow-card-hover'
+                : 'bg-primary hover:bg-primary-hover hover:shadow-card-hover'}`}
             title="Start Timer"
           >
-            <Play size={16} strokeWidth={1.5} />
-            <span>Start</span>
+            <FiPlay size={20} className="ml-0.5" />
           </button>
         ) : (
           <button
             onClick={handlePause}
-            className="btn-secondary px-7 h-11 text-sm"
+            className="w-14 h-14 rounded-2xl bg-surface-tint border border-border-strong flex items-center justify-center text-ink hover:bg-primary-soft transition-all duration-200 transform hover:scale-105 active:scale-95"
             title="Pause Timer"
           >
-            <Pause size={16} strokeWidth={1.5} />
-            <span>Pause</span>
+            <FiPause size={20} />
           </button>
         )}
       </div>
-
       {/* Custom Duration Configuration */}
-      <div className="mt-7 pt-5 border-t border-hairline grid grid-cols-2 gap-3 w-full text-left">
-        <div>
-          <label className="editorial-kicker block mb-1.5">Focus</label>
+      <div className="mt-8 pt-4 border-t border-border flex gap-4 w-full justify-center relative z-10">
+        <div className="flex flex-col items-start gap-1">
+          <label className="text-[9px] font-bold text-faint uppercase tracking-wider">Work Session</label>
           <select
             value={Math.round((workDuration || 1500) / 60)}
-            onChange={(e) =>
-              handleSetDuration(parseInt(e.target.value), Math.round((breakDuration || 300) / 60))
-            }
-            className="input-field py-2 text-xs cursor-pointer"
+            onChange={(e) => handleSetDuration(parseInt(e.target.value), Math.round((breakDuration || 300) / 60))}
+            className="bg-surface-tint border border-border rounded-xl px-2.5 py-1.5 text-ink text-xs outline-none focus:border-primary/30 focus:bg-surface transition-all cursor-pointer"
           >
-            <option value="5">5 mins</option>
-            <option value="10">10 mins</option>
-            <option value="15">15 mins</option>
-            <option value="25">25 mins</option>
-            <option value="40">40 mins</option>
-            <option value="60">60 mins</option>
+            <option value="5" className="bg-surface text-ink">5 mins</option>
+            <option value="10" className="bg-surface text-ink">10 mins</option>
+            <option value="15" className="bg-surface text-ink">15 mins</option>
+            <option value="25" className="bg-surface text-ink">25 mins</option>
+            <option value="40" className="bg-surface text-ink">40 mins</option>
+            <option value="60" className="bg-surface text-ink">60 mins</option>
           </select>
         </div>
 
-        <div>
-          <label className="editorial-kicker block mb-1.5">Break</label>
+        <div className="flex flex-col items-start gap-1">
+          <label className="text-[9px] font-bold text-faint uppercase tracking-wider">Break Session</label>
           <select
             value={Math.round((breakDuration || 300) / 60)}
-            onChange={(e) =>
-              handleSetDuration(Math.round((workDuration || 1500) / 60), parseInt(e.target.value))
-            }
-            className="input-field py-2 text-xs cursor-pointer"
+            onChange={(e) => handleSetDuration(Math.round((workDuration || 1500) / 60), parseInt(e.target.value))}
+            className="bg-surface-tint border border-border rounded-xl px-2.5 py-1.5 text-ink text-xs outline-none focus:border-primary/30 focus:bg-surface transition-all cursor-pointer"
           >
-            <option value="3">3 mins</option>
-            <option value="5">5 mins</option>
-            <option value="10">10 mins</option>
-            <option value="15">15 mins</option>
+            <option value="3" className="bg-surface text-ink">3 mins</option>
+            <option value="5" className="bg-surface text-ink">5 mins</option>
+            <option value="10" className="bg-surface text-ink">10 mins</option>
+            <option value="15" className="bg-surface text-ink">15 mins</option>
           </select>
         </div>
       </div>

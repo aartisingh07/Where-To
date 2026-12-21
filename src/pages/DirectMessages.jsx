@@ -7,29 +7,7 @@ import { placeService } from '../services/placeService';
 import { outingPlanService } from '../services/outingPlanService';
 import { toast } from 'react-toastify';
 import { handleAvatarError } from '../utils/avatarHelper';
-import EditorialMapSnippet from '../components/common/EditorialMapSnippet';
-import {
-  Send,
-  MessageSquare,
-  Check,
-  X,
-  Trash2,
-  Edit2,
-  ArrowLeft,
-  UserX,
-  Search,
-  MapPin,
-  ExternalLink,
-  Navigation,
-  Bell,
-  Calendar,
-  Users,
-  ChevronLeft,
-  ChevronRight,
-  Clock,
-  Pin,
-  Ticket,
-} from 'lucide-react';
+import { FiSend, FiUser, FiMessageSquare, FiClock, FiPlusCircle, FiCheck, FiX, FiTrash2, FiEdit2, FiArrowLeft, FiUserX, FiSearch, FiMapPin, FiExternalLink, FiNavigation, FiBell, FiCalendar, FiUsers, FiChevronLeft, FiChevronRight } from 'react-icons/fi';
 
 const getDateDividerLabel = (dateString) => {
   if (!dateString) return '';
@@ -108,7 +86,7 @@ const DirectMessages = () => {
     try {
       const [chats, requests] = await Promise.all([
         chatService.getActiveChats(),
-        chatService.getPendingRequests(),
+        chatService.getPendingRequests()
       ]);
       const loadedChats = chats || [];
       setActiveChats(loadedChats);
@@ -171,11 +149,11 @@ const DirectMessages = () => {
       setSearchResult((prev) => ({
         ...prev,
         relationship: 'pending_sent',
-        requestId: response._id,
+        requestId: response._id
       }));
       setSearchQuery('');
-      toast.success('Chat request sent!');
-    } catch {
+      toast.success('Chat request sent successfully!');
+    } catch (err) {
       toast.error('Failed to send chat request');
     }
   };
@@ -186,7 +164,7 @@ const DirectMessages = () => {
       setSearchResult((prev) => ({ ...prev, relationship: 'accepted' }));
       toast.success('Chat request accepted!');
       fetchChatsAndRequests();
-    } catch {
+    } catch (err) {
       toast.error('Failed to accept request');
     }
   };
@@ -197,7 +175,7 @@ const DirectMessages = () => {
       setSearchResult((prev) => ({ ...prev, relationship: 'none', requestId: null }));
       toast.info('Chat request ignored');
       fetchChatsAndRequests();
-    } catch {
+    } catch (err) {
       toast.error('Failed to ignore request');
     }
   };
@@ -264,17 +242,17 @@ const DirectMessages = () => {
     const planUpdateEvent = `outing-plan-updated-${user._id}`;
 
     const handleNewMessage = (newMsg) => {
-      if (
-        activeChat &&
-        (newMsg.sender === activeChat.user._id || newMsg.receiver === activeChat.user._id)
-      ) {
+      // If the message is part of our active conversation
+      if (activeChat && (newMsg.sender === activeChat.user._id || newMsg.receiver === activeChat.user._id)) {
         setMessages((prev) => [...prev, newMsg]);
-
+        
+        // Mark as read if the other user sent it
         if (newMsg.sender === activeChat.user._id) {
           handleMarkAsRead(activeChat.user._id);
         }
       }
-
+      
+      // Refresh the chat lists so last message snippet is updated
       fetchChatsAndRequests();
     };
 
@@ -303,7 +281,8 @@ const DirectMessages = () => {
 
     const handleRelationshipUpdate = ({ otherUserId, status }) => {
       fetchChatsAndRequests();
-
+      
+      // If the currently active chat connection was closed
       if (activeChat && activeChat.user._id === otherUserId && status !== 'accepted') {
         setActiveChat(null);
         toast.info('Chat connection was updated.');
@@ -359,40 +338,30 @@ const DirectMessages = () => {
     try {
       await chatService.deleteMessage(msgId);
       toast.success('Message deleted');
-    } catch {
+    } catch (err) {
       toast.error('Failed to delete message');
     }
   };
 
   const handleDeleteConversation = async () => {
     if (!activeChat) return;
-    if (
-      !window.confirm(
-        `Are you sure you want to clear your chat history with ${activeChat.user.username}? This will delete all messages permanently.`
-      )
-    )
-      return;
+    if (!window.confirm(`Are you sure you want to clear your chat history with ${activeChat.user.username}? This will delete all messages permanently.`)) return;
     try {
       await chatService.deleteConversation(activeChat.user._id);
       toast.success('Conversation history cleared');
-    } catch {
+    } catch (err) {
       toast.error('Failed to clear conversation');
     }
   };
 
   const handleRemoveConnection = async () => {
     if (!activeChat) return;
-    if (
-      !window.confirm(
-        `Are you sure you want to remove ${activeChat.user.username} from your chats? You will no longer receive any messages from them.`
-      )
-    )
-      return;
+    if (!window.confirm(`Are you sure you want to remove ${activeChat.user.username} from your chats? You will no longer receive any messages from them.`)) return;
     try {
       await chatService.removeConnection(activeChat.user._id);
       setActiveChat(null);
       toast.success('Removed user from chats');
-    } catch {
+    } catch (err) {
       toast.error('Failed to remove user from chats');
     }
   };
@@ -452,9 +421,7 @@ const DirectMessages = () => {
         remindAt: sharedPlan.remindAt,
         notes: sharedPlan.notes,
       });
-      setMyPlanIds((prev) =>
-        Array.from(new Set([...prev, joined._id, sharedPlan.planId].filter(Boolean)))
-      );
+      setMyPlanIds((prev) => Array.from(new Set([...prev, joined._id, sharedPlan.planId].filter(Boolean))));
       if (activeChat?.user?._id) {
         fetchPlanContext(activeChat.user._id);
       }
@@ -471,15 +438,16 @@ const DirectMessages = () => {
     const targetUserId = activeChat.user._id;
     const contentToSend = messageInput.trim();
     const locationToSend = selectedLocation;
-    setMessageInput('');
+    setMessageInput(''); // Clear immediately for snappy UX
     setSelectedLocation(null);
     setShowLocationPicker(false);
 
     try {
       await chatService.sendMessage(targetUserId, contentToSend, locationToSend);
-    } catch {
+      // Local socket listener will append and refresh chats list
+    } catch (err) {
       toast.error('Failed to send message');
-      setMessageInput(contentToSend);
+      setMessageInput(contentToSend); // Restore text on failure
       setSelectedLocation(locationToSend);
     }
   };
@@ -489,7 +457,7 @@ const DirectMessages = () => {
       await chatService.handleRequest(requestId, 'accept');
       toast.success(`Chat request accepted. You can now chat with ${requesterName}!`);
       fetchChatsAndRequests();
-    } catch {
+    } catch (err) {
       toast.error('Failed to accept request');
     }
   };
@@ -499,7 +467,7 @@ const DirectMessages = () => {
       await chatService.handleRequest(requestId, 'reject');
       toast.info('Chat request ignored');
       fetchChatsAndRequests();
-    } catch {
+    } catch (err) {
       toast.error('Failed to ignore request');
     }
   };
@@ -507,73 +475,64 @@ const DirectMessages = () => {
   return (
     <div className="h-[calc(100dvh-4rem)] sm:h-[calc(100vh-4rem)] mt-16 bg-canvas flex overflow-hidden">
       {/* 1. Sidebar - Chat List & Requests */}
-      <div
-        className={`w-full md:w-80 lg:w-96 border-r border-hairline bg-surface flex flex-col flex-shrink-0 ${
-          activeChat ? 'hidden md:flex' : 'flex'
-        }`}
-      >
+      <div className={`w-full md:w-80 lg:w-96 border-r border-border bg-surface-tint flex flex-col flex-shrink-0 ${activeChat ? 'hidden md:flex' : 'flex'}`}>
+        
         {/* Sidebar Header */}
-        <div className="px-5 py-4 border-b border-hairline flex items-center justify-between flex-shrink-0">
-          <div>
-            <span className="editorial-kicker block">Correspondence</span>
-            <h2 className="font-serif font-semibold text-ink text-xl flex items-center gap-2 mt-0.5">
-              Direct Messages
-            </h2>
-          </div>
-          <MessageSquare size={18} strokeWidth={1.5} className="text-terracotta" />
+        <div className="p-4 border-b border-border flex items-center justify-between flex-shrink-0 bg-canvas/95">
+          <h2 className="font-display font-bold text-ink text-lg flex items-center gap-2">
+            <FiMessageSquare className="text-primary" />
+            Direct Messages
+          </h2>
         </div>
 
         {/* Sidebar Body */}
-        <div className="flex-1 overflow-y-auto p-3.5 space-y-5">
+        <div className="flex-1 overflow-y-auto p-3 space-y-4">
+          
           {/* User Search Box inside DM Sidebar */}
-          <div className="pb-4 border-b border-hairline space-y-2.5">
-            <span className="editorial-kicker block px-1">Find Someone</span>
-            <form onSubmit={handleSearchUser} className="flex gap-1.5">
+          <div className="pb-3 border-b border-border space-y-2">
+            <p className="text-faint text-[10px] uppercase tracking-widest font-semibold px-2">
+              Find Users to Chat
+            </p>
+            <form onSubmit={handleSearchUser} className="flex gap-1.5 px-2">
               <div className="relative flex-1">
-                <Search
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted"
-                  size={13}
-                  strokeWidth={1.5}
-                />
+                <FiSearch className="absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" size={13} />
                 <input
                   type="text"
                   placeholder="Search username..."
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="input-field pl-8 py-2 text-xs"
+                  className="w-full bg-surface-tint border border-border rounded-lg pl-8 pr-2.5 py-2 text-xs text-ink placeholder:text-faint focus:outline-none focus:border-primary/30 transition-all"
                 />
               </div>
               <button
                 type="submit"
                 disabled={searching}
-                className="btn-primary px-3 py-2 text-xs flex-shrink-0"
+                className="px-3 py-2 rounded-lg bg-primary-soft border border-primary/30 hover:bg-primary-hover/40 text-primary hover:text-ink text-xs font-semibold transition-colors flex-shrink-0 cursor-pointer"
               >
-                {searching ? '...' : 'Find'}
+                {searching ? '...' : 'Search'}
               </button>
             </form>
 
             {searchResult && (
-              <div className="editorial-card-alt p-2.5 flex items-center justify-between gap-2 animate-fade-in">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="w-8 h-8 rounded-full border border-hairline bg-surface flex items-center justify-center overflow-hidden flex-shrink-0">
-                    {searchResult.user.avatar ? (
-                      <img
-                        src={searchResult.user.avatar}
-                        alt=""
-                        className="w-full h-full object-cover"
-                        onError={(e) => handleAvatarError(e, searchResult.user.username)}
-                      />
-                    ) : (
-                      <span className="text-ink font-serif font-semibold text-xs">
-                        {searchResult.user.username[0]?.toUpperCase()}
-                      </span>
-                    )}
+              <div className="mx-2 p-2.5 rounded-xl border border-border bg-surface-tint flex items-center justify-between gap-2 animate-fade-in">
+                <div className="flex items-center gap-2 min-w-0">
+                  <div className="w-7 h-7 rounded-full bg-gradient-to-br from-primary-soft to-primary-soft p-0.5 flex-shrink-0">
+                    <div className="w-full h-full rounded-full bg-surface flex items-center justify-center overflow-hidden">
+                      {searchResult.user.avatar ? (
+                        <img 
+                          src={searchResult.user.avatar} 
+                          alt="" 
+                          className="w-full h-full object-cover" 
+                          onError={(e) => handleAvatarError(e, searchResult.user.username)}
+                        />
+                      ) : (
+                        <span className="text-ink text-[10px] font-bold">{searchResult.user.username[0]?.toUpperCase()}</span>
+                      )}
+                    </div>
                   </div>
                   <div className="min-w-0">
-                    <p className="font-medium text-ink text-xs truncate">
-                      {searchResult.user.username}
-                    </p>
-                    <p className="text-[10px] text-ink-muted truncate">Profile match</p>
+                    <p className="font-semibold text-ink text-[11px] truncate leading-tight">{searchResult.user.username}</p>
+                    <p className="text-[9px] text-faint truncate leading-none mt-0.5">Found profile</p>
                   </div>
                 </div>
 
@@ -581,29 +540,31 @@ const DirectMessages = () => {
                   {searchResult.relationship === 'none' && (
                     <button
                       onClick={handleSendChatRequest}
-                      className="btn-primary px-2.5 py-1 text-[11px]"
+                      className="px-2.5 py-1.5 rounded-lg bg-primary-soft border border-primary/30 hover:bg-primary-hover/45 text-primary hover:text-ink text-[10px] font-bold transition-colors cursor-pointer"
                     >
-                      Connect
+                      Add
                     </button>
                   )}
                   {searchResult.relationship === 'pending_sent' && (
-                    <span className="badge-neutral">Sent</span>
+                    <span className="text-[9px] text-faint bg-surface-tint border border-border px-1.5 py-1 rounded">
+                      Sent
+                    </span>
                   )}
                   {searchResult.relationship === 'pending_received' && (
                     <div className="flex gap-1">
                       <button
                         onClick={() => handleAcceptSearchRequest(searchResult.requestId)}
-                        className="p-1.5 rounded-sm bg-olive-soft border border-olive-border text-olive hover:bg-olive hover:text-onaccent transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg bg-sage-soft hover:bg-sage-soft text-primary transition-colors cursor-pointer"
                         title="Accept"
                       >
-                        <Check size={12} strokeWidth={1.75} />
+                        <FiCheck size={12} />
                       </button>
                       <button
                         onClick={() => handleRejectSearchRequest(searchResult.requestId)}
-                        className="p-1.5 rounded-sm bg-terracotta-soft border border-terracotta-border text-terracotta hover:bg-terracotta hover:text-onaccent transition-colors cursor-pointer"
+                        className="p-1.5 rounded-lg bg-danger-soft hover:bg-danger-soft text-danger transition-colors cursor-pointer"
                         title="Ignore"
                       >
-                        <X size={12} strokeWidth={1.75} />
+                        <FiX size={12} />
                       </button>
                     </div>
                   )}
@@ -614,67 +575,60 @@ const DirectMessages = () => {
                         setSearchResult(null);
                         setSearchQuery('');
                       }}
-                      className="btn-olive px-2.5 py-1 text-[11px]"
+                      className="px-2.5 py-1.5 rounded-lg bg-sage-soft border border-primary/30 hover:bg-sage-soft text-primary text-[10px] font-bold transition-colors cursor-pointer"
                     >
-                      Open
+                      Chat
                     </button>
                   )}
                 </div>
               </div>
             )}
 
-            {searchError && <p className="text-terracotta text-xs px-1">{searchError}</p>}
+            {searchError && (
+              <p className="text-danger text-[10px] mt-1 px-3">{searchError}</p>
+            )}
           </div>
-
+          
           {/* Incoming Requests Section */}
           {pendingRequests.length > 0 && (
             <div className="space-y-2">
-              <span className="editorial-kicker block px-1 text-terracotta">
-                Incoming Requests ({pendingRequests.length})
-              </span>
-              <div className="space-y-1.5">
+              <p className="text-faint text-[10px] uppercase tracking-widest font-semibold px-2">
+                Chat Requests ({pendingRequests.length})
+              </p>
+              <div className="space-y-1">
                 {pendingRequests.map((req) => (
-                  <div
-                    key={req._id}
-                    className="editorial-card border-terracotta-border bg-terracotta-soft/50 p-3 flex items-center justify-between gap-2"
-                  >
-                    <Link
-                      to={`/profile/${req.sender._id}`}
-                      className="flex items-center gap-2.5 min-w-0 hover:opacity-80 transition-opacity"
-                      title="View Profile"
-                    >
-                      <div className="w-8 h-8 rounded-full border border-terracotta-border bg-surface flex items-center justify-center overflow-hidden flex-shrink-0">
-                        {req.sender.avatar ? (
-                          <img
-                            src={req.sender.avatar}
-                            alt=""
-                            className="w-full h-full object-cover"
-                            onError={(e) => handleAvatarError(e, req.sender.username)}
-                          />
-                        ) : (
-                          <span className="text-terracotta font-serif font-semibold text-xs">
-                            {req.sender.username[0]?.toUpperCase()}
-                          </span>
-                        )}
+                  <div key={req._id} className="glass-card p-3 flex items-center justify-between gap-2 border-primary/30 bg-primary-soft">
+                    <Link to={`/profile/${req.sender._id}`} className="flex items-center gap-2 min-w-0 hover:opacity-80 transition-opacity" title="View Profile">
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-soft to-primary-soft p-0.5 flex-shrink-0">
+                        <div className="w-full h-full rounded-full bg-surface flex items-center justify-center overflow-hidden">
+                          {req.sender.avatar ? (
+                            <img 
+                              src={req.sender.avatar} 
+                              alt="" 
+                              className="w-full h-full object-cover" 
+                              onError={(e) => handleAvatarError(e, req.sender.username)}
+                            />
+                          ) : (
+                            <span className="text-ink text-xs font-bold">{req.sender.username[0]?.toUpperCase()}</span>
+                          )}
+                        </div>
                       </div>
-                      <span className="text-ink text-xs font-medium truncate">
-                        {req.sender.username}
-                      </span>
+                      <span className="text-ink text-xs font-semibold truncate">{req.sender.username}</span>
                     </Link>
                     <div className="flex items-center gap-1 flex-shrink-0">
                       <button
                         onClick={() => handleAcceptRequest(req._id, req.sender.username)}
-                        className="w-7 h-7 rounded-sm bg-olive-soft border border-olive-border hover:bg-olive text-olive hover:text-onaccent flex items-center justify-center transition-colors cursor-pointer"
+                        className="w-7 h-7 rounded-lg bg-sage-soft hover:bg-sage-soft text-primary flex items-center justify-center transition-colors cursor-pointer"
                         title="Accept"
                       >
-                        <Check size={13} strokeWidth={1.75} />
+                        <FiCheck size={14} />
                       </button>
                       <button
                         onClick={() => handleRejectRequest(req._id)}
-                        className="w-7 h-7 rounded-sm bg-surface border border-hairline hover:bg-terracotta-soft text-ink-muted hover:text-terracotta flex items-center justify-center transition-colors cursor-pointer"
+                        className="w-7 h-7 rounded-lg bg-danger-soft hover:bg-danger-soft text-danger flex items-center justify-center transition-colors cursor-pointer"
                         title="Ignore"
                       >
-                        <X size={13} strokeWidth={1.75} />
+                        <FiX size={14} />
                       </button>
                     </div>
                   </div>
@@ -684,66 +638,58 @@ const DirectMessages = () => {
           )}
 
           {/* Active Chats Section */}
-          <div className="space-y-1.5">
-            <span className="editorial-kicker block px-1 mb-2">Conversations</span>
+          <div className="space-y-1">
+            <p className="text-faint text-[10px] uppercase tracking-widest font-semibold px-2 mb-2">
+              Conversations
+            </p>
             {loadingChats ? (
-              <div className="text-center py-8">
-                <div className="w-5 h-5 border-2 border-terracotta-border border-t-terracotta rounded-full animate-spin mx-auto" />
+              <div className="text-center py-6">
+                <div className="w-5 h-5 border border-border-strong border-t-primary-500 rounded-full animate-spin mx-auto" />
               </div>
             ) : activeChats.length === 0 ? (
-              <p className="text-ink-muted text-xs text-center py-8 italic">
-                No conversations yet. Search for a friend above to connect.
+              <p className="text-faint text-xs text-center py-8">
+                No conversations yet. Search for a user above to start chatting!
               </p>
             ) : (
               activeChats.map((chat) => {
                 const isActive = activeChat && activeChat.user._id === chat.user._id;
-                const hasUnread = chat.unreadCount > 0 && !isActive;
                 return (
                   <button
                     key={chat.user._id}
                     onClick={() => setActiveChat(chat)}
-                    className={`w-full text-left p-3 rounded-md flex items-center gap-3 transition-colors cursor-pointer border ${
-                      isActive
-                        ? 'bg-terracotta-soft border-terracotta-border text-ink'
-                        : hasUnread
-                        ? 'bg-olive-soft border-olive-border text-ink'
-                        : 'border-transparent hover:bg-surface-alt text-ink-secondary hover:text-ink'
-                    }`}
+                    className={`w-full text-left p-3 rounded-xl flex items-center gap-3 transition-all duration-200 cursor-pointer
+                      ${isActive 
+                        ? 'bg-primary-soft border border-primary/30 text-ink shadow-card' 
+                        : chat.unreadCount > 0
+                          ? 'bg-primary-soft border border-primary/30 text-ink shadow-card'
+                          : 'border border-transparent hover:bg-primary-soft hover:border-border text-muted hover:text-ink'}`}
                   >
                     {/* Avatar */}
-                    <div className="w-10 h-10 rounded-full border border-hairline bg-surface-alt flex items-center justify-center overflow-hidden flex-shrink-0">
-                      {chat.user.avatar ? (
-                        <img
-                          src={chat.user.avatar}
-                          alt=""
-                          className="w-full h-full object-cover"
-                          onError={(e) => handleAvatarError(e, chat.user.username)}
-                        />
-                      ) : (
-                        <span className="text-terracotta font-serif font-semibold text-sm">
-                          {chat.user.username[0]?.toUpperCase()}
-                        </span>
-                      )}
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-soft to-primary-soft p-0.5 flex-shrink-0">
+                      <div className="w-full h-full rounded-full bg-surface flex items-center justify-center overflow-hidden">
+                        {chat.user.avatar ? (
+                          <img 
+                            src={chat.user.avatar} 
+                            alt="" 
+                            className="w-full h-full object-cover" 
+                            onError={(e) => handleAvatarError(e, chat.user.username)}
+                          />
+                        ) : (
+                          <span className="text-ink font-bold">{chat.user.username[0]?.toUpperCase()}</span>
+                        )}
+                      </div>
                     </div>
                     {/* Username & Last Msg */}
                     <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <p
-                          className={`font-medium text-sm truncate ${
-                            isActive || hasUnread ? 'text-ink' : ''
-                          }`}
-                        >
+                      <div className="flex items-center justify-between">
+                        <p className={`font-semibold text-xs truncate ${chat.unreadCount > 0 && !isActive ? 'text-primary' : ''}`}>
                           {chat.user.username}
                         </p>
-                        {hasUnread && (
-                          <span className="w-2 h-2 rounded-full bg-terracotta flex-shrink-0" />
+                        {chat.unreadCount > 0 && !isActive && (
+                          <span className="w-2 h-2 rounded-full bg-danger animate-pulse flex-shrink-0" />
                         )}
                       </div>
-                      <p
-                        className={`text-xs truncate mt-0.5 ${
-                          hasUnread ? 'text-ink font-medium' : 'text-ink-muted'
-                        }`}
-                      >
+                      <p className={`text-[10px] truncate mt-0.5 ${chat.unreadCount > 0 && !isActive ? 'text-ink font-medium' : 'text-faint'}`}>
                         {chat.lastMessage ? chat.lastMessage.content : 'No messages yet'}
                       </p>
                     </div>
@@ -752,6 +698,7 @@ const DirectMessages = () => {
               })
             )}
           </div>
+
         </div>
       </div>
 
@@ -760,64 +707,58 @@ const DirectMessages = () => {
         {activeChat ? (
           <>
             {/* Active Chat Header */}
-            <div className="px-4 sm:px-6 py-3.5 border-b border-hairline bg-surface flex items-center justify-between flex-shrink-0 gap-2">
-              <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            <div className="px-3 sm:px-6 py-3 sm:py-4 border-b border-border bg-canvas/95 flex items-center justify-between flex-shrink-0 gap-2">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                {/* Mobile Back Button */}
                 <button
                   onClick={() => setActiveChat(null)}
-                  className="md:hidden p-2 rounded-md text-ink-secondary hover:text-ink hover:bg-surface-alt transition-colors cursor-pointer flex-shrink-0"
+                  className="md:hidden p-2 rounded-xl text-muted hover:text-ink hover:bg-primary-soft transition-colors cursor-pointer flex-shrink-0"
                   title="Back to conversations"
-                  aria-label="Back to conversations"
                 >
-                  <ArrowLeft size={18} strokeWidth={1.5} />
+                  <FiArrowLeft size={20} />
                 </button>
 
-                <Link
-                  to={`/profile/${activeChat.user._id}`}
-                  className="flex items-center gap-3 group min-w-0"
-                  title="View Profile"
-                >
-                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-hairline bg-surface-alt flex items-center justify-center overflow-hidden flex-shrink-0">
-                    {activeChat.user.avatar ? (
-                      <img
-                        src={activeChat.user.avatar}
-                        alt=""
-                        className="w-full h-full object-cover"
-                        onError={(e) => handleAvatarError(e, activeChat.user.username)}
-                      />
-                    ) : (
-                      <span className="text-terracotta font-serif font-semibold text-sm">
-                        {activeChat.user.username[0]?.toUpperCase()}
-                      </span>
-                    )}
+                <Link to={`/profile/${activeChat.user._id}`} className="flex items-center gap-2.5 sm:gap-3 group min-w-0" title="View Profile">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-gradient-to-br from-primary-soft to-primary-soft p-0.5 group-hover:scale-105 transition-transform duration-200 flex-shrink-0">
+                    <div className="w-full h-full rounded-full bg-surface flex items-center justify-center overflow-hidden">
+                      {activeChat.user.avatar ? (
+                        <img 
+                          src={activeChat.user.avatar} 
+                          alt="" 
+                          className="w-full h-full object-cover" 
+                          onError={(e) => handleAvatarError(e, activeChat.user.username)}
+                        />
+                      ) : (
+                        <span className="text-ink text-xs sm:text-sm font-bold">{activeChat.user.username[0]?.toUpperCase()}</span>
+                      )}
+                    </div>
                   </div>
                   <div className="min-w-0">
-                    <p className="font-serif font-semibold text-ink text-base leading-tight truncate group-hover:text-terracotta transition-colors">
-                      {activeChat.user.username}
-                    </p>
-                    <span className="inline-flex items-center gap-1.5 text-[11px] text-olive font-medium mt-0.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-olive" />
-                      Connected · View profile
+                    <p className="font-display font-bold text-ink text-xs sm:text-sm leading-tight truncate group-hover:text-primary transition-colors">{activeChat.user.username}</p>
+                    <span className="inline-flex items-center gap-1 text-[9px] sm:text-[10px] text-primary font-semibold mt-0.5">
+                      <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+                      Active connection &middot; Profile &rarr;
                     </span>
                   </div>
                 </Link>
               </div>
 
-              <div className="flex gap-2 flex-shrink-0">
+              <div className="flex gap-1.5 sm:gap-2 flex-shrink-0">
                 <button
                   onClick={handleDeleteConversation}
-                  className="btn-secondary p-2 sm:px-3 sm:py-1.5 text-xs"
+                  className="p-2 sm:px-3 sm:py-1.5 rounded-xl border border-border bg-surface-tint hover:bg-primary-soft text-muted hover:text-ink text-xs font-semibold transition-all cursor-pointer flex items-center gap-1"
                   title="Clear Chat History"
                 >
-                  <Trash2 size={14} strokeWidth={1.5} />
+                  <FiTrash2 size={14} />
                   <span className="hidden sm:inline">Clear Chat</span>
                 </button>
                 <button
                   onClick={handleRemoveConnection}
-                  className="p-2 sm:px-3 sm:py-1.5 rounded-md border border-terracotta-border bg-terracotta-soft hover:bg-terracotta text-terracotta hover:text-onaccent text-xs font-medium transition-colors cursor-pointer flex items-center gap-1.5"
+                  className="p-2 sm:px-3 sm:py-1.5 rounded-xl border border-danger/30 bg-danger-soft hover:bg-danger-soft hover:border-danger/30 text-danger text-xs font-semibold transition-all cursor-pointer flex items-center gap-1"
                   title="Remove from Chats"
                 >
-                  <UserX size={14} strokeWidth={1.5} />
-                  <span className="hidden sm:inline">Disconnect</span>
+                  <FiUserX size={14} />
+                  <span className="hidden sm:inline">Remove Chat</span>
                 </button>
               </div>
             </div>
@@ -831,45 +772,37 @@ const DirectMessages = () => {
 
               const safeIdx = Math.min(pinnedIdx, activePinnedPlans.length - 1);
               const pinned = activePinnedPlans[safeIdx];
-              const taggedNames = (pinned.members || []).map((m) => m.username).filter(Boolean);
+              const taggedNames = (pinned.members || [])
+                .map((m) => m.username)
+                .filter(Boolean);
 
               return (
-                <div className="px-4 sm:px-6 py-3 border-b border-olive-border bg-olive-soft flex-shrink-0">
+                <div className="px-3 sm:px-6 py-2.5 border-b border-primary/30 bg-primary-soft flex-shrink-0">
                   <div className="flex items-center justify-between gap-3 flex-wrap">
                     <div className="flex items-start gap-2.5 min-w-0 flex-1">
-                      <Pin
-                        size={15}
-                        strokeWidth={1.5}
-                        className="text-olive flex-shrink-0 mt-0.5"
-                      />
+                      <span className="text-sm flex-shrink-0 mt-0.5" title="Pinned Hangout Plan">📌</span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="editorial-kicker text-olive">Pinned Plan</span>
-                          <span className="font-serif text-sm font-semibold text-ink truncate">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-primary">
+                            Pinned Plan
+                          </span>
+                          <span className="text-xs font-bold text-ink truncate">
                             {pinned.placeName}
                           </span>
-                          <span className="badge-olive inline-flex items-center gap-1">
-                            <Bell size={10} strokeWidth={1.5} />
-                            {pinned.reminderSent ? 'Notified' : 'Reminder Set'}
+                          <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary-soft border border-primary/30 text-primary font-semibold">
+                            {pinned.reminderSent ? '🔔 Notified' : '🔔 Reminder Set'}
                           </span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-ink-secondary mt-1">
-                          <span className="inline-flex items-center gap-1">
-                            <Clock size={11} strokeWidth={1.5} className="text-olive" />
-                            {new Date(pinned.dateTime).toLocaleString([], {
-                              dateStyle: 'medium',
-                              timeStyle: 'short',
-                            })}
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-muted mt-0.5">
+                          <span>
+                            ⏰ {new Date(pinned.dateTime).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
                           </span>
                           {pinned.address && (
-                            <span className="inline-flex items-center gap-1 truncate max-w-[240px]">
-                              <MapPin size={11} strokeWidth={1.5} className="text-terracotta flex-shrink-0" />
-                              <span className="truncate">{pinned.address}</span>
-                            </span>
+                            <span className="truncate max-w-[220px]">📍 {pinned.address}</span>
                           )}
                           {taggedNames.length > 0 && (
-                            <span className="inline-flex items-center gap-1 text-ink">
-                              <Users size={11} strokeWidth={1.5} className="text-olive" />
+                            <span className="text-primary flex items-center gap-1">
+                              <FiUsers size={11} />
                               {taggedNames.map((u) => `@${u}`).join(', ')}
                             </span>
                           )}
@@ -879,32 +812,23 @@ const DirectMessages = () => {
 
                     <div className="flex items-center gap-2 flex-shrink-0">
                       {activePinnedPlans.length > 1 && (
-                        <div className="flex items-center gap-1 bg-surface border border-hairline rounded-sm px-1.5 py-0.5 text-xs text-ink-secondary">
+                        <div className="flex items-center gap-1 bg-canvas/95 border border-border rounded-lg px-1.5 py-0.5 text-[11px] text-muted">
                           <button
                             type="button"
-                            onClick={() =>
-                              setPinnedIdx(
-                                (prev) =>
-                                  (prev - 1 + activePinnedPlans.length) % activePinnedPlans.length
-                              )
-                            }
+                            onClick={() => setPinnedIdx((prev) => (prev - 1 + activePinnedPlans.length) % activePinnedPlans.length)}
                             className="p-0.5 hover:text-ink cursor-pointer"
                             title="Previous pinned plan"
                           >
-                            <ChevronLeft size={13} strokeWidth={1.5} />
+                            <FiChevronLeft size={13} />
                           </button>
-                          <span className="font-mono text-[11px]">
-                            {safeIdx + 1}/{activePinnedPlans.length}
-                          </span>
+                          <span className="font-mono text-[10px]">{safeIdx + 1}/{activePinnedPlans.length}</span>
                           <button
                             type="button"
-                            onClick={() =>
-                              setPinnedIdx((prev) => (prev + 1) % activePinnedPlans.length)
-                            }
+                            onClick={() => setPinnedIdx((prev) => (prev + 1) % activePinnedPlans.length)}
                             className="p-0.5 hover:text-ink cursor-pointer"
                             title="Next pinned plan"
                           >
-                            <ChevronRight size={13} strokeWidth={1.5} />
+                            <FiChevronRight size={13} />
                           </button>
                         </div>
                       )}
@@ -913,9 +837,9 @@ const DirectMessages = () => {
                           href={pinned.mapsLink}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="btn-secondary px-2.5 py-1 text-xs"
+                          className="px-2.5 py-1 rounded-lg bg-primary-soft hover:bg-primary-hover/40 border border-primary/30 text-primary text-[11px] font-semibold flex items-center gap-1 transition-colors"
                         >
-                          Maps <ExternalLink size={11} strokeWidth={1.5} />
+                          Maps <FiExternalLink size={10} />
                         </a>
                       )}
                     </div>
@@ -925,20 +849,16 @@ const DirectMessages = () => {
             })()}
 
             {/* Messages Area */}
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-3.5">
+            <div className="flex-1 overflow-y-auto p-3 sm:p-6 space-y-3 sm:space-y-4">
               {loadingMessages ? (
                 <div className="flex items-center justify-center h-full">
-                  <div className="w-7 h-7 border-2 border-terracotta-border border-t-terracotta rounded-full animate-spin" />
+                  <div className="w-8 h-8 border-2 border-border-strong border-t-primary-500 rounded-full animate-spin" />
                 </div>
               ) : messages.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full text-center p-6">
-                  <div className="w-12 h-12 rounded-md bg-surface-alt border border-hairline flex items-center justify-center text-terracotta mb-3">
-                    <MessageSquare size={22} strokeWidth={1.5} />
-                  </div>
-                  <p className="font-serif text-lg text-ink font-medium">Break the ice</p>
-                  <p className="text-xs mt-1 text-ink-muted">
-                    Send a message or drop a spot on the map to {activeChat.user.username}.
-                  </p>
+                <div className="flex flex-col items-center justify-center h-full text-center p-6 text-faint">
+                  <FiMessageSquare size={36} className="mb-2 animate-bounce" />
+                  <p className="text-sm font-medium">Say hello! 👋</p>
+                  <p className="text-xs mt-1 text-faint">Start the conversation with {activeChat.user.username}.</p>
                 </div>
               ) : (
                 (() => {
@@ -950,276 +870,234 @@ const DirectMessages = () => {
                       lastDateLabel = dateLabel;
                     }
                     const isMe = msg.sender.toString() === user?._id.toString();
-                    const isEditable =
-                      nowTick - new Date(msg.createdAt).getTime() < 30 * 60 * 1000;
+                    const isEditable = Date.now() - new Date(msg.createdAt).getTime() < 30 * 60 * 1000;
 
                     return (
                       <div key={msg._id} className="w-full">
-                        {/* Centered Date Divider */}
+                        {/* WhatsApp-Style Centered Date Divider */}
                         {showDateDivider && (
-                          <div className="flex items-center justify-center my-5 animate-fade-in">
-                            <span className="px-3 py-1 rounded-sm bg-surface border border-hairline text-ink-secondary text-[11px] font-medium inline-flex items-center gap-1.5">
-                              <Calendar size={11} strokeWidth={1.5} className="text-terracotta" />
-                              {dateLabel}
+                          <div className="flex items-center justify-center my-4 animate-fade-in">
+                            <span className="px-3.5 py-1 rounded-full bg-surface border border-border text-muted text-[11px] font-semibold tracking-wide shadow-md flex items-center gap-1.5">
+                              <span>📅</span> {dateLabel}
                             </span>
                           </div>
                         )}
 
-                        <div
-                          className={`flex flex-col ${
-                            isMe ? 'items-end' : 'items-start'
-                          } group relative mb-2`}
-                        >
-                          <div
-                            className={`flex items-center gap-2 max-w-[90%] sm:max-w-[75%] ${
-                              isMe ? 'flex-row-reverse' : 'flex-row'
-                            }`}
-                          >
-                            {/* Action buttons (only for own messages) */}
-                            {isMe && (
-                              <div className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 flex items-center gap-0.5 bg-surface border border-hairline rounded-sm p-0.5 flex-shrink-0">
-                                {isEditable && (
-                                  <button
-                                    onClick={() => handleStartEdit(msg._id, msg.content)}
-                                    className="p-1 text-ink-muted hover:text-terracotta rounded-sm hover:bg-surface-alt transition-colors cursor-pointer"
-                                    title="Edit message"
-                                    aria-label="Edit message"
-                                  >
-                                    <Edit2 size={12} strokeWidth={1.5} />
-                                  </button>
-                                )}
-                                <button
-                                  onClick={() => handleDeleteMsg(msg._id)}
-                                  className="p-1 text-ink-muted hover:text-terracotta rounded-sm hover:bg-terracotta-soft transition-colors cursor-pointer"
-                                  title="Delete message"
-                                  aria-label="Delete message"
-                                >
-                                  <Trash2 size={12} strokeWidth={1.5} />
+                        <div className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} group relative mb-2`}>
+                      <div className={`flex items-center gap-1.5 sm:gap-2 max-w-[88%] sm:max-w-[75%] ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
+                        
+                        {/* Action buttons (only for own messages) */}
+                        {isMe && (
+                          <div className="opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 flex items-center gap-0.5 bg-canvas/95 border border-border rounded-lg p-0.5 shadow-sm flex-shrink-0">
+                            {isEditable && (
+                              <button
+                                onClick={() => handleStartEdit(msg._id, msg.content)}
+                                className="p-1 text-muted hover:text-primary rounded hover:bg-primary-soft transition-colors cursor-pointer"
+                                title="Edit message"
+                              >
+                                <FiEdit2 size={12} />
+                              </button>
+                            )}
+                            <button
+                              onClick={() => handleDeleteMsg(msg._id)}
+                              className="p-1 text-muted hover:text-danger rounded hover:bg-primary-soft transition-colors cursor-pointer"
+                              title="Delete message"
+                            >
+                              <FiTrash2 size={12} />
+                            </button>
+                          </div>
+                        )}
+
+                        {/* Message content bubble */}
+                        <div className={`px-3.5 py-2.5 sm:px-4 sm:py-2.5 rounded-2xl text-xs sm:text-sm break-words leading-relaxed shadow-sm
+                          ${isMe
+                            ? 'bg-primary-soft text-ink rounded-tr-sm border border-primary/30 shadow-card'
+                            : 'bg-surface-tint text-ink rounded-tl-sm border border-border'
+                          }`}>
+                          {editingMessageId === msg._id ? (
+                            <div className="flex flex-col gap-1.5 min-w-[200px]">
+                              <input
+                                type="text"
+                                value={editingText}
+                                onChange={(e) => setEditingText(e.target.value)}
+                                className="w-full bg-canvas/95 border border-border rounded-lg px-2.5 py-1.5 text-xs text-ink focus:outline-none focus:border-primary/30 transition-all"
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter') handleSaveEdit(msg._id);
+                                  if (e.key === 'Escape') setEditingMessageId(null);
+                                }}
+                              />
+                              <div className="flex gap-1.5 justify-end">
+                                <button onClick={() => setEditingMessageId(null)} className="px-2 py-0.5 rounded hover:bg-primary-soft text-[9px] text-faint">
+                                  Cancel
+                                </button>
+                                <button onClick={() => handleSaveEdit(msg._id)} className="px-2 py-0.5 rounded bg-primary-soft text-[9px] text-primary font-semibold">
+                                  Save
                                 </button>
                               </div>
-                            )}
+                            </div>
+                          ) : (() => {
+                            const roomMatch = msg.content.match(/\/room\/([a-fA-F0-9]{24})/);
+                            const roomId = roomMatch ? roomMatch[1] : null;
+                            const loc = msg.location;
+                            const hasLoc = Boolean(loc && (loc.mapsUrl || loc.name || loc.address || (loc.lat != null && loc.lng != null)));
+                            const hasCoords = hasLoc && loc.lat != null && loc.lng != null;
+                            const osmEmbedUrl = hasCoords
+                              ? `https://www.openstreetmap.org/export/embed.html?bbox=${loc.lng - 0.006}%2C${loc.lat - 0.004}%2C${loc.lng + 0.006}%2C${loc.lat + 0.004}&layer=mapnik&marker=${loc.lat}%2C${loc.lng}`
+                              : null;
+                            const directionsUrl = hasCoords
+                              ? `https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lng}`
+                              : loc?.mapsUrl;
 
-                            {/* Message content bubble */}
-                            <div
-                              className={`px-4 py-2.5 rounded-md text-xs sm:text-sm break-words leading-relaxed border ${
-                                isMe
-                                  ? 'bg-terracotta-soft text-ink border-terracotta-border'
-                                  : 'bg-surface text-ink border-hairline'
-                              }`}
-                            >
-                              {editingMessageId === msg._id ? (
-                                <div className="flex flex-col gap-1.5 min-w-[200px]">
-                                  <input
-                                    type="text"
-                                    value={editingText}
-                                    onChange={(e) => setEditingText(e.target.value)}
-                                    className="input-field px-2.5 py-1.5 text-xs"
-                                    onKeyDown={(e) => {
-                                      if (e.key === 'Enter') handleSaveEdit(msg._id);
-                                      if (e.key === 'Escape') setEditingMessageId(null);
-                                    }}
-                                  />
-                                  <div className="flex gap-1.5 justify-end">
-                                    <button
-                                      onClick={() => setEditingMessageId(null)}
-                                      className="px-2 py-0.5 rounded-sm hover:bg-surface-alt text-[10px] text-ink-muted"
-                                    >
-                                      Cancel
-                                    </button>
-                                    <button
-                                      onClick={() => handleSaveEdit(msg._id)}
-                                      className="px-2 py-0.5 rounded-sm bg-terracotta text-onaccent text-[10px] font-medium"
-                                    >
-                                      Save
-                                    </button>
-                                  </div>
-                                </div>
-                              ) : (
-                                (() => {
-                                  const roomMatch = msg.content.match(/\/room\/([a-fA-F0-9]{24})/);
-                                  const roomId = roomMatch ? roomMatch[1] : null;
-                                  const loc = msg.location;
-                                  const hasLoc = Boolean(
-                                    loc &&
-                                      (loc.mapsUrl ||
-                                        loc.name ||
-                                        loc.address ||
-                                        (loc.lat != null && loc.lng != null))
-                                  );
-                                  const hasCoords =
-                                    hasLoc && loc.lat != null && loc.lng != null;
-                                  const directionsUrl = hasCoords
-                                    ? `https://www.google.com/maps/dir/?api=1&destination=${loc.lat},${loc.lng}`
-                                    : loc?.mapsUrl;
+                            const sp = msg.sharedPlan;
+                            const hasSharedPlan = Boolean(sp && sp.placeName);
+                            const isPlanSetForMe = Boolean(sp?.planId && myPlanIds.includes(sp.planId));
+                            const spKey = sp?.planId || sp?.placeName;
 
-                                  const sp = msg.sharedPlan;
-                                  const hasSharedPlan = Boolean(sp && sp.placeName);
-                                  const isPlanSetForMe = Boolean(
-                                    sp?.planId && myPlanIds.includes(sp.planId)
-                                  );
-                                  const spKey = sp?.planId || sp?.placeName;
-
-                                  return (
-                                    <div>
-                                      <span>{msg.content}</span>
-                                      {msg.isEdited && (
-                                        <span
-                                          className="text-[10px] text-ink-muted italic ml-1.5 font-normal"
-                                          title="Edited message"
+                            return (
+                              <div>
+                                <span>{msg.content}</span>
+                                {msg.isEdited && (
+                                  <span className="text-[9px] text-faint italic ml-1.5 font-normal" title="Edited message">(edited)</span>
+                                )}
+                                {hasSharedPlan && (
+                                  <div className="mt-2.5 p-3 rounded-xl border border-primary/30 bg-canvas/95 space-y-2">
+                                    <div className="flex items-center justify-between gap-2">
+                                      <span className="text-[10px] font-bold uppercase tracking-wider text-primary flex items-center gap-1">
+                                        <FiCalendar size={11} /> Shared Plan Notification
+                                      </span>
+                                      {sp.mapsUrl && (
+                                        <a
+                                          href={sp.mapsUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="text-[11px] text-primary hover:underline font-semibold flex items-center gap-1"
                                         >
-                                          (edited)
-                                        </span>
-                                      )}
-
-                                      {hasSharedPlan && (
-                                        <div className="mt-3 p-3.5 rounded-md border border-olive-border bg-olive-soft/60 space-y-2">
-                                          <div className="flex items-center justify-between gap-2">
-                                            <span className="editorial-kicker text-olive flex items-center gap-1">
-                                              <Calendar size={11} strokeWidth={1.5} /> Shared Outing Plan
-                                            </span>
-                                            {sp.mapsUrl && (
-                                              <a
-                                                href={sp.mapsUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="text-xs text-olive hover:underline font-medium flex items-center gap-1"
-                                              >
-                                                Maps <ExternalLink size={10} strokeWidth={1.5} />
-                                              </a>
-                                            )}
-                                          </div>
-                                          <p className="font-serif text-sm font-semibold text-ink">
-                                            {sp.placeName}
-                                          </p>
-                                          {sp.address && (
-                                            <p className="text-xs text-ink-secondary flex items-center gap-1.5">
-                                              <MapPin
-                                                size={11}
-                                                strokeWidth={1.5}
-                                                className="text-terracotta flex-shrink-0"
-                                              />
-                                              <span>{sp.address}</span>
-                                            </p>
-                                          )}
-                                          {sp.dateTime && (
-                                            <p className="text-xs text-ink flex items-center gap-1.5">
-                                              <Clock
-                                                size={11}
-                                                strokeWidth={1.5}
-                                                className="text-olive flex-shrink-0"
-                                              />
-                                              <span>
-                                                {new Date(sp.dateTime).toLocaleString([], {
-                                                  dateStyle: 'medium',
-                                                  timeStyle: 'short',
-                                                })}
-                                              </span>
-                                            </p>
-                                          )}
-                                          {sp.notes && (
-                                            <p className="text-xs text-ink-secondary italic">
-                                              &ldquo;{sp.notes}&rdquo;
-                                            </p>
-                                          )}
-                                          {sp.taggedUsers && sp.taggedUsers.length > 0 && (
-                                            <p className="text-[11px] text-ink-secondary flex items-center gap-1 flex-wrap">
-                                              <Users size={11} strokeWidth={1.5} />
-                                              <span>
-                                                With:{' '}
-                                                {sp.taggedUsers
-                                                  .map((u) => `@${u.username}`)
-                                                  .filter(Boolean)
-                                                  .join(', ')}
-                                              </span>
-                                            </p>
-                                          )}
-                                          <div className="pt-1">
-                                            {isPlanSetForMe ? (
-                                              <span className="badge-olive inline-flex items-center gap-1.5">
-                                                <Check size={12} strokeWidth={1.75} />
-                                                Saved on Your Dashboard
-                                              </span>
-                                            ) : (
-                                              <button
-                                                type="button"
-                                                onClick={() => handleJoinSharedPlan(sp)}
-                                                disabled={joiningPlanId === spKey}
-                                                className="btn-olive w-full py-1.5 text-xs"
-                                              >
-                                                <Bell size={12} strokeWidth={1.5} />
-                                                {joiningPlanId === spKey
-                                                  ? 'Setting Reminder...'
-                                                  : 'Add Reminder to My Dashboard'}
-                                              </button>
-                                            )}
-                                          </div>
-                                        </div>
-                                      )}
-
-                                      {hasLoc && (
-                                        <div className="mt-3">
-                                          <EditorialMapSnippet
-                                            lat={loc.lat}
-                                            lng={loc.lng}
-                                            label={loc.name || 'Meeting Location'}
-                                            address={loc.address}
-                                            mapsUrl={directionsUrl}
-                                            heightClass="h-36"
-                                            compact
-                                          />
-                                        </div>
-                                      )}
-
-                                      {roomId && (
-                                        <div className="mt-3 pt-2.5 border-t border-hairline flex items-center justify-between gap-3">
-                                          <span className="inline-flex items-center gap-1.5 text-xs text-olive font-medium">
-                                            <Ticket size={13} strokeWidth={1.5} />
-                                            Room Invite
-                                          </span>
-                                          <Link
-                                            to={`/room/${roomId}`}
-                                            className="btn-primary px-3 py-1 text-xs"
-                                          >
-                                            Join Room
-                                          </Link>
-                                        </div>
+                                          Maps <FiExternalLink size={10} />
+                                        </a>
                                       )}
                                     </div>
-                                  );
-                                })()
-                              )}
-                            </div>
-                          </div>
-
-                          <span className="text-[10px] text-ink-muted font-mono mt-1 px-0.5">
-                            {formatMessageTime(msg.createdAt)}
-                          </span>
+                                    <p className="text-xs sm:text-sm font-bold text-ink">{sp.placeName}</p>
+                                    {sp.address && (
+                                      <p className="text-[11px] text-muted flex items-center gap-1">
+                                        <FiMapPin size={11} className="text-primary flex-shrink-0" />
+                                        <span>{sp.address}</span>
+                                      </p>
+                                    )}
+                                    {sp.dateTime && (
+                                      <p className="text-[11px] text-muted flex items-center gap-1">
+                                        <FiClock size={11} className="text-primary flex-shrink-0" />
+                                        <span>
+                                          {new Date(sp.dateTime).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}
+                                        </span>
+                                      </p>
+                                    )}
+                                    {sp.notes && (
+                                      <p className="text-[11px] text-muted italic">&ldquo;{sp.notes}&rdquo;</p>
+                                    )}
+                                    {sp.taggedUsers && sp.taggedUsers.length > 0 && (
+                                      <p className="text-[10px] text-primary flex items-center gap-1 flex-wrap">
+                                        <FiUsers size={11} />
+                                        <span>With: {sp.taggedUsers.map((u) => `@${u.username}`).filter(Boolean).join(', ')}</span>
+                                      </p>
+                                    )}
+                                    <div className="pt-1">
+                                      {isPlanSetForMe ? (
+                                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary-soft border border-primary/30 text-primary text-[11px] font-semibold">
+                                          <FiCheck size={12} /> Notification Set on Your Dashboard
+                                        </span>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleJoinSharedPlan(sp)}
+                                          disabled={joiningPlanId === spKey}
+                                          className="w-full py-1.5 px-3 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+                                        >
+                                          <FiBell size={12} />
+                                          {joiningPlanId === spKey ? 'Setting Notification...' : 'Set This Notification on My Dashboard'}
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
+                                {hasLoc && (
+                                  <div className="mt-2.5 rounded-xl overflow-hidden border border-border bg-canvas/95">
+                                    {osmEmbedUrl && (
+                                      <iframe
+                                        title={`Map for ${loc.name || 'shared location'}`}
+                                        src={osmEmbedUrl}
+                                        className="w-full h-36 border-0"
+                                        loading="lazy"
+                                      />
+                                    )}
+                                    <div className="p-2.5 flex items-center justify-between gap-3">
+                                      <div className="min-w-0">
+                                        <p className="text-xs font-semibold text-ink flex items-center gap-1.5 truncate">
+                                          <FiMapPin size={12} className="text-primary flex-shrink-0" />
+                                          <span className="truncate">{loc.name || 'Meeting Location'}</span>
+                                        </p>
+                                        {loc.address && (
+                                          <p className="text-[10px] text-muted truncate mt-0.5">{loc.address}</p>
+                                        )}
+                                      </div>
+                                      {directionsUrl && (
+                                        <a
+                                          href={directionsUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="px-2.5 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-[11px] font-semibold flex items-center gap-1 flex-shrink-0 transition-colors"
+                                        >
+                                          <FiNavigation size={11} />
+                                          Maps <FiExternalLink size={10} />
+                                        </a>
+                                      )}
+                                    </div>
+                                  </div>
+                                )}
+                                {roomId && (
+                                  <div className="mt-2.5 pt-2 border-t border-border flex items-center justify-between gap-3">
+                                    <span className="text-[10px] text-primary font-semibold">🏠 Room Invite</span>
+                                    <Link
+                                      to={`/room/${roomId}`}
+                                      className="px-3 py-1 rounded-lg bg-primary hover:bg-primary-hover text-primary-foreground text-xs font-bold transition-all shadow-md flex items-center gap-1 cursor-pointer"
+                                    >
+                                      Join Room &rarr;
+                                    </Link>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </div>
                       </div>
-                    );
-                  });
-                })()
-              )}
+
+                      <span className="text-[9px] text-faint font-mono mt-1 px-1">
+                        {formatMessageTime(msg.createdAt)}
+                      </span>
+                    </div>
+                  </div>
+                  );
+                });
+              })()
+            )}
               <div ref={messagesEndRef} />
             </div>
 
             {/* Input Form */}
-            <div className="p-3 sm:p-4 border-t border-hairline bg-surface flex-shrink-0 space-y-2.5">
+            <div className="p-2.5 sm:p-4 border-t border-border bg-canvas/95 flex-shrink-0 space-y-2.5">
               {/* Location Picker Popover */}
               {showLocationPicker && (
-                <div className="max-w-4xl mx-auto editorial-card p-4 space-y-3 animate-fade-in">
+                <div className="max-w-4xl mx-auto p-3 rounded-xl bg-canvas border border-border shadow-xl space-y-2.5 animate-fade-in">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-ink flex items-center gap-1.5">
-                      <MapPin size={14} strokeWidth={1.5} className="text-terracotta" />
-                      Attach Meeting Map Pin
+                    <span className="text-xs font-semibold text-ink flex items-center gap-1.5">
+                      <FiMapPin size={13} className="text-primary" />
+                      Attach Meeting Map Location
                     </span>
                     <button
                       type="button"
                       onClick={() => setShowLocationPicker(false)}
-                      className="text-ink-muted hover:text-ink p-0.5 cursor-pointer"
-                      aria-label="Close location picker"
+                      className="text-faint hover:text-ink p-0.5 cursor-pointer"
                     >
-                      <X size={15} strokeWidth={1.5} />
+                      <FiX size={15} />
                     </button>
                   </div>
 
@@ -1242,26 +1120,26 @@ const DirectMessages = () => {
                           handleLocationLookup(locationSearch);
                         }
                       }}
-                      className="input-field flex-1 min-w-[200px] py-2 text-xs"
+                      className="flex-1 min-w-[200px] bg-surface-tint border border-border rounded-lg px-3 py-2 text-xs text-ink placeholder:text-faint focus:outline-none focus:border-primary/30"
                     />
                     <button
                       type="button"
                       onClick={() => handleLocationLookup(locationSearch)}
-                      className="btn-primary px-3 py-2 text-xs"
+                      className="px-3 py-2 rounded-lg bg-primary-soft border border-primary/30 text-primary hover:bg-primary-hover/30 text-xs font-semibold cursor-pointer"
                     >
                       {searchingLocation ? 'Searching...' : 'Find'}
                     </button>
                     <button
                       type="button"
                       onClick={handleUseCurrentGps}
-                      className="btn-secondary px-3 py-2 text-xs"
+                      className="px-3 py-2 rounded-lg bg-surface-tint border border-border text-muted hover:bg-primary-soft text-xs font-semibold flex items-center gap-1 cursor-pointer"
                     >
-                      <Navigation size={12} strokeWidth={1.5} /> My GPS
+                      <FiNavigation size={12} /> My GPS
                     </button>
                   </div>
 
                   {locationSuggestions.length > 0 && (
-                    <div className="max-h-40 overflow-y-auto space-y-1.5">
+                    <div className="max-h-40 overflow-y-auto space-y-1">
                       {locationSuggestions.map((s) => (
                         <button
                           key={s.placeId}
@@ -1277,18 +1155,12 @@ const DirectMessages = () => {
                             setLocationSearch('');
                             setLocationSuggestions([]);
                           }}
-                          className="w-full text-left px-3 py-2 rounded-sm bg-surface-alt hover:bg-terracotta-soft border border-hairline text-xs text-ink flex items-start gap-2 transition-colors cursor-pointer"
+                          className="w-full text-left px-3 py-2 rounded-lg bg-surface-tint hover:bg-primary-hover/15 border border-border text-xs text-ink flex items-start gap-2 transition-colors cursor-pointer"
                         >
-                          <MapPin
-                            size={13}
-                            strokeWidth={1.5}
-                            className="text-terracotta mt-0.5 flex-shrink-0"
-                          />
+                          <FiMapPin size={13} className="text-primary mt-0.5 flex-shrink-0" />
                           <div className="min-w-0">
-                            <p className="font-medium truncate">{s.name || s.formatted}</p>
-                            {s.formatted && (
-                              <p className="text-[11px] text-ink-muted truncate">{s.formatted}</p>
-                            )}
+                            <p className="font-semibold truncate">{s.name || s.formatted}</p>
+                            {s.formatted && <p className="text-[10px] text-faint truncate">{s.formatted}</p>}
                           </div>
                         </button>
                       ))}
@@ -1309,10 +1181,9 @@ const DirectMessages = () => {
                         setLocationSearch('');
                         setLocationSuggestions([]);
                       }}
-                      className="w-full text-left px-3 py-2 rounded-sm bg-olive-soft hover:bg-olive/15 border border-olive-border text-xs text-olive font-medium cursor-pointer flex items-center gap-1.5"
+                      className="w-full text-left px-3 py-2 rounded-lg bg-primary-soft hover:bg-primary-soft border border-border-strong text-xs text-primary font-medium cursor-pointer"
                     >
-                      <MapPin size={13} strokeWidth={1.5} />
-                      Attach &ldquo;{locationSearch.trim()}&rdquo; as Maps link
+                      📍 Attach &ldquo;{locationSearch.trim()}&rdquo; as Google Maps link
                     </button>
                   )}
                 </div>
@@ -1320,24 +1191,21 @@ const DirectMessages = () => {
 
               {/* Selected Location Preview Chip */}
               {selectedLocation && (
-                <div className="max-w-4xl mx-auto flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-olive-soft border border-olive-border text-xs text-ink">
+                <div className="max-w-4xl mx-auto flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-primary-soft border border-primary/30 text-xs text-primary">
                   <div className="flex items-center gap-2 min-w-0">
-                    <MapPin size={14} strokeWidth={1.5} className="text-olive flex-shrink-0" />
-                    <span className="font-medium truncate">{selectedLocation.name}</span>
-                    {selectedLocation.address &&
-                      selectedLocation.address !== selectedLocation.name && (
-                        <span className="text-ink-secondary truncate hidden sm:inline">
-                          · {selectedLocation.address}
-                        </span>
-                      )}
+                    <FiMapPin size={14} className="text-primary flex-shrink-0" />
+                    <span className="font-semibold truncate">{selectedLocation.name}</span>
+                    {selectedLocation.address && selectedLocation.address !== selectedLocation.name && (
+                      <span className="text-muted truncate hidden sm:inline">· {selectedLocation.address}</span>
+                    )}
                   </div>
                   <button
                     type="button"
                     onClick={() => setSelectedLocation(null)}
-                    className="text-ink-muted hover:text-ink p-0.5 cursor-pointer flex-shrink-0"
+                    className="text-muted hover:text-ink p-0.5 cursor-pointer flex-shrink-0"
                     title="Remove attached location"
                   >
-                    <X size={14} strokeWidth={1.5} />
+                    <FiX size={14} />
                   </button>
                 </div>
               )}
@@ -1346,51 +1214,47 @@ const DirectMessages = () => {
                 <button
                   type="button"
                   onClick={() => setShowLocationPicker((prev) => !prev)}
-                  className={`w-10 h-10 sm:w-11 sm:h-11 rounded-md border flex items-center justify-center transition-colors cursor-pointer flex-shrink-0 ${
+                  className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl border flex items-center justify-center transition-all cursor-pointer flex-shrink-0 ${
                     showLocationPicker || selectedLocation
-                      ? 'bg-terracotta-soft border-terracotta text-terracotta'
-                      : 'bg-surface-alt border-hairline text-ink-secondary hover:text-ink hover:border-hairline-strong'
+                      ? 'bg-primary-soft border-primary/30 text-primary'
+                      : 'bg-surface-tint border-border text-muted hover:text-ink hover:bg-primary-soft'
                   }`}
                   title="Attach meeting map location"
-                  aria-label="Attach meeting map location"
                 >
-                  <MapPin size={16} strokeWidth={1.5} />
+                  <FiMapPin size={16} />
                 </button>
                 <input
                   type="text"
-                  placeholder={`Write to ${activeChat.user.username}...`}
+                  placeholder={`Message ${activeChat.user.username}...`}
                   value={messageInput}
                   onChange={(e) => setMessageInput(e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
                   maxLength={1000}
-                  className="input-field flex-1 py-2.5 text-xs sm:text-sm"
+                  className="flex-1 bg-surface-tint border border-border rounded-xl px-3.5 py-2.5 sm:px-4 sm:py-3 text-ink text-xs sm:text-sm placeholder:text-faint focus:outline-none focus:border-primary/30 focus:bg-surface transition-all"
                 />
                 <button
                   onClick={handleSendMessage}
                   disabled={!messageInput.trim() && !selectedLocation}
-                  className="btn-primary w-10 h-10 sm:w-11 sm:h-11 p-0 flex-shrink-0"
-                  aria-label="Send message"
+                  className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-primary-soft border border-primary/30 flex items-center justify-center text-primary hover:bg-primary-hover/40 transition-all disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer flex-shrink-0"
                 >
-                  <Send size={16} strokeWidth={1.5} />
+                  <FiSend size={16} />
                 </button>
               </div>
             </div>
           </>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
-            <div className="w-14 h-14 rounded-md bg-terracotta-soft border border-terracotta-border flex items-center justify-center mb-4 text-terracotta">
-              <MessageSquare size={26} strokeWidth={1.5} />
+          <div className="flex-1 flex flex-col items-center justify-center text-center p-6 bg-grid-large">
+            <div className="w-16 h-16 rounded-3xl bg-primary-soft border border-primary/30 flex items-center justify-center mb-4 text-primary">
+              <FiMessageSquare size={32} />
             </div>
-            <span className="editorial-kicker mb-1">Private Correspondence</span>
-            <h3 className="font-serif font-semibold text-ink text-2xl mb-1.5">
-              Direct Messages
-            </h3>
-            <p className="text-ink-secondary text-sm max-w-sm leading-relaxed">
-              Select a thread on the left or search for a friend to swap plans and drop meeting pins.
+            <h3 className="font-display font-bold text-ink text-xl mb-1">Your Direct Messages</h3>
+            <p className="text-faint text-sm max-w-sm leading-relaxed">
+              Select an active conversation from the sidebar or search for a user above to start chatting privately!
             </p>
           </div>
         )}
       </div>
+
     </div>
   );
 };

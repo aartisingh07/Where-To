@@ -7,24 +7,13 @@ import { chatService } from '../services/chatService';
 import { handleAvatarError } from '../utils/avatarHelper';
 import { toast } from 'react-toastify';
 import {
-  Users,
-  User,
-  MapPin,
-  Clock,
-  Plus,
-  X,
-  MessageSquare,
-  Check,
-  Trash2,
-  Lock,
-  Unlock,
-  Calendar,
-  UserPlus,
-} from 'lucide-react';
+  FiUsers, FiUser, FiMapPin, FiClock, FiPlus, FiX,
+  FiMessageSquare, FiCheck, FiTrash2, FiLock, FiUnlock, FiCalendar, FiUserPlus
+} from 'react-icons/fi';
 
-const formatRelativeTime = (dateString, nowMs) => {
+const formatRelativeTime = (dateString) => {
   if (!dateString) return '';
-  const diffMs = nowMs - new Date(dateString).getTime();
+  const diffMs = Date.now() - new Date(dateString).getTime();
   const mins = Math.floor(diffMs / 60000);
   if (mins < 1) return 'Just now';
   if (mins < 60) return `${mins}m ago`;
@@ -40,7 +29,6 @@ const Hangouts = () => {
 
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [nowTick, setNowTick] = useState(() => Date.now());
 
   // Filters
   const [groupFilter, setGroupFilter] = useState('all'); // 'all' | 'duo' | 'group'
@@ -63,14 +51,9 @@ const Hangouts = () => {
   const [acceptNote, setAcceptNote] = useState('');
   const [accepting, setAccepting] = useState(false);
 
-  // Explicit Chat Relationships map
+  // Explicit Chat Relationships map: { [userId]: { status: 'accepted'|'pending_sent'|'pending_received', requestId } }
   const [relationships, setRelationships] = useState({});
   const [requestLoadingId, setRequestLoadingId] = useState(null);
-
-  useEffect(() => {
-    const timer = setInterval(() => setNowTick(Date.now()), 60000);
-    return () => clearInterval(timer);
-  }, []);
 
   const buildQueryParams = useCallback(() => {
     const params = {};
@@ -203,7 +186,7 @@ const Hangouts = () => {
   const handleCreatePost = async (e) => {
     e.preventDefault();
     if (postMode === 'planned' && !place.trim() && !dateTime && !details.trim()) {
-      toast.error('Add a place, time, or details—or switch to "Need to Hangout"');
+      toast.error('Add a place, time, or details—or switch to "Just Need to Hangout"');
       return;
     }
 
@@ -259,9 +242,7 @@ const Hangouts = () => {
         toast.success('Invitation accepted! Opening DM...');
         navigate(`/messages?userId=${targetUserId}`);
       } else {
-        toast.success(
-          'Hangout invitation accepted! Send or accept a chat request to message in DMs.'
-        );
+        toast.success('Hangout invitation accepted! Send or accept a chat request to message in DMs.');
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to accept invitation');
@@ -345,33 +326,33 @@ const Hangouts = () => {
   };
 
   return (
-    <div className="min-h-screen bg-canvas pt-24 pb-16 px-4 sm:px-6">
+    <div className="min-h-screen bg-canvas bg-grid pt-24 pb-16 px-4">
       <div className="max-w-6xl mx-auto">
+
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-hairline pb-6 mb-7 animate-fade-in">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <div>
-            <span className="badge-terracotta mb-2.5">Open Bulletin</span>
-            <h1 className="font-serif font-semibold text-3xl sm:text-4xl text-ink tracking-tight">
-              Open Hangouts
+            <span className="badge-purple mb-2">Open Invitations</span>
+            <h1 className="font-display font-bold text-3xl sm:text-4xl text-ink">
+              Open <span className="text-gradient">Hangouts</span>
             </h1>
-            <p className="text-ink-secondary text-sm mt-1.5 max-w-2xl leading-relaxed">
-              Post an open invitation — whether you already picked a spot or just want company — and
-              talk through details in DMs once connected.
+            <p className="text-muted text-sm mt-1 max-w-2xl">
+              Post an open invite to hang out—with a full plan or just a spontaneous vibe—and discuss directly in DMs when someone accepts.
             </p>
           </div>
           <button
             onClick={handleOpenCreateModal}
-            className="btn-primary text-sm flex-shrink-0 cursor-pointer self-start md:self-auto"
+            className="btn-primary flex items-center justify-center gap-2 text-sm flex-shrink-0 cursor-pointer"
           >
-            <Plus size={16} strokeWidth={1.75} />
+            <FiPlus size={18} />
             Post Hangout Request
           </button>
         </div>
 
         {/* Filters */}
-        <div className="editorial-card p-4 mb-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="glass-card p-4 mb-8 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="editorial-kicker mr-1">Group</span>
+            <span className="text-xs text-faint font-semibold mr-1">Group:</span>
             {[
               { value: 'all', label: 'All' },
               { value: 'duo', label: '2 People' },
@@ -380,17 +361,17 @@ const Hangouts = () => {
               <button
                 key={opt.value}
                 onClick={() => setGroupFilter(opt.value)}
-                className={`px-3 py-1.5 rounded-sm text-xs font-medium border transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                   groupFilter === opt.value
-                    ? 'bg-terracotta-soft text-terracotta border-terracotta-border'
-                    : 'bg-surface-alt text-ink-secondary hover:text-ink border-hairline'
+                    ? 'bg-primary-soft text-primary border border-primary/30'
+                    : 'bg-surface-tint text-muted hover:text-ink hover:bg-primary-soft border border-transparent'
                 }`}
               >
                 {opt.label}
               </button>
             ))}
 
-            <span className="editorial-kicker ml-2 mr-1">Mode</span>
+            <span className="text-xs text-faint font-semibold ml-2 mr-1">Type:</span>
             {[
               { value: 'all', label: 'All' },
               { value: 'planned', label: 'Planned' },
@@ -399,10 +380,10 @@ const Hangouts = () => {
               <button
                 key={opt.value}
                 onClick={() => setModeFilter(opt.value)}
-                className={`px-3 py-1.5 rounded-sm text-xs font-medium border transition-colors cursor-pointer ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                   modeFilter === opt.value
-                    ? 'bg-olive-soft text-olive border-olive-border'
-                    : 'bg-surface-alt text-ink-secondary hover:text-ink border-hairline'
+                    ? 'bg-primary-soft text-primary border border-border-strong'
+                    : 'bg-surface-tint text-muted hover:text-ink hover:bg-primary-soft border border-transparent'
                 }`}
               >
                 {opt.label}
@@ -413,10 +394,10 @@ const Hangouts = () => {
           {isAuthenticated && (
             <button
               onClick={() => setOnlyMine((prev) => !prev)}
-              className={`px-3.5 py-1.5 rounded-sm text-xs font-medium border transition-colors cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                 onlyMine
-                  ? 'bg-terracotta text-onaccent border-terracotta'
-                  : 'bg-surface text-ink-secondary hover:text-ink border-hairline'
+                  ? 'bg-primary text-ink'
+                  : 'bg-surface-tint text-muted hover:text-ink hover:bg-primary-soft border border-border'
               }`}
             >
               {onlyMine ? 'Showing My Posts' : 'My Posts'}
@@ -428,26 +409,18 @@ const Hangouts = () => {
         {loading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {[1, 2, 3].map((i) => (
-              <div
-                key={i}
-                className="h-64 rounded-md bg-surface-alt border border-hairline animate-pulse"
-              />
+              <div key={i} className="h-64 skeleton rounded-2xl" />
             ))}
           </div>
         ) : posts.length === 0 ? (
-          <div className="editorial-card p-12 text-center max-w-md mx-auto">
-            <div className="w-12 h-12 rounded-md bg-surface-alt border border-hairline flex items-center justify-center text-ink-muted mx-auto mb-4">
-              <Users size={22} strokeWidth={1.5} />
-            </div>
-            <h3 className="font-serif font-semibold text-ink text-xl mb-1.5">
-              No hangout posts yet
-            </h3>
-            <p className="text-ink-secondary text-sm mb-6">
-              Put up the first note on the board and see who is free.
+          <div className="glass-card p-12 text-center">
+            <FiUsers className="mx-auto text-faint mb-3" size={40} />
+            <h3 className="font-display font-semibold text-ink text-lg mb-1">No hangout posts yet</h3>
+            <p className="text-faint text-sm mb-6">
+              Be the first to send an open invitation and plan something fun!
             </p>
-            <button onClick={handleOpenCreateModal} className="btn-primary text-sm mx-auto">
-              <Plus size={15} strokeWidth={1.75} />
-              Create First Hangout
+            <button onClick={handleOpenCreateModal} className="btn-primary text-sm inline-flex items-center gap-2 cursor-pointer">
+              <FiPlus size={16} /> Create First Hangout
             </button>
           </div>
         ) : (
@@ -466,16 +439,16 @@ const Hangouts = () => {
               return (
                 <div
                   key={post._id}
-                  className="editorial-card-hover p-5 flex flex-col justify-between gap-4"
+                  className="glass-card-hover p-5 flex flex-col justify-between gap-4"
                 >
                   <div>
                     {/* Author Row */}
-                    <div className="flex items-center justify-between gap-3 mb-3.5 pb-3 border-b border-hairline">
+                    <div className="flex items-center justify-between gap-3 mb-3">
                       <Link
                         to={isAuthenticated ? `/profile/${post.author?._id}` : '/login'}
                         className="flex items-center gap-2.5 min-w-0 group"
                       >
-                        <div className="w-10 h-10 rounded-full bg-surface-alt border border-hairline overflow-hidden flex-shrink-0 flex items-center justify-center">
+                        <div className="w-10 h-10 rounded-full bg-surface border border-border overflow-hidden flex-shrink-0 flex items-center justify-center">
                           {post.author?.avatar ? (
                             <img
                               src={post.author.avatar}
@@ -484,26 +457,26 @@ const Hangouts = () => {
                               onError={(e) => handleAvatarError(e, post.author?.username)}
                             />
                           ) : (
-                            <User size={17} strokeWidth={1.5} className="text-ink-muted" />
+                            <FiUser size={18} className="text-faint" />
                           )}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-sm font-medium text-ink truncate group-hover:text-terracotta transition-colors">
+                          <p className="text-sm font-semibold text-ink truncate group-hover:text-primary transition-colors">
                             {post.author?.name || `@${post.author?.username}`}
                           </p>
-                          <p className="text-[11px] text-ink-muted truncate">
-                            @{post.author?.username} · {formatRelativeTime(post.createdAt, nowTick)}
+                          <p className="text-[11px] text-faint truncate">
+                            @{post.author?.username} · {formatRelativeTime(post.createdAt)}
                           </p>
                         </div>
                       </Link>
 
                       <span
-                        className={`capitalize flex-shrink-0 ${
+                        className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold capitalize flex-shrink-0 ${
                           post.status === 'open'
-                            ? 'badge-olive'
+                            ? 'bg-primary-soft text-primary border border-primary/30'
                             : post.status === 'filled'
-                            ? 'badge-terracotta'
-                            : 'badge-neutral'
+                              ? 'bg-mustard-soft text-mustard-text border border-mustard/40'
+                              : 'bg-surface-tint text-muted border border-border'
                         }`}
                       >
                         {post.status}
@@ -512,40 +485,31 @@ const Hangouts = () => {
 
                     {/* Badges */}
                     <div className="flex flex-wrap gap-2 mb-3">
-                      <span className="badge-terracotta inline-flex items-center gap-1">
-                        {post.groupType === 'duo' ? (
-                          <User size={11} strokeWidth={1.5} />
-                        ) : (
-                          <Users size={11} strokeWidth={1.5} />
-                        )}
+                      <span className="badge-purple text-[11px] flex items-center gap-1">
+                        {post.groupType === 'duo' ? <FiUser size={11} /> : <FiUsers size={11} />}
                         {spotsLabel}
                       </span>
-                      <span className="badge-neutral">
-                        {post.postMode === 'planned' ? 'Planned Meetup' : 'Open to Ideas'}
+                      <span className="badge-cyan text-[11px]">
+                        {post.postMode === 'planned' ? 'Planned Meetup' : 'Need to Hangout'}
                       </span>
                     </div>
 
                     {/* Title & Plan Info */}
-                    <h3 className="font-serif font-semibold text-ink text-lg leading-snug mb-2">
-                      {post.title ||
-                        (post.postMode === 'open' ? 'Looking to hang out' : 'Open Hangout Plan')}
+                    <h3 className="font-display font-bold text-ink text-base mb-2">
+                      {post.title || (post.postMode === 'open' ? 'Looking to hang out!' : 'Open Hangout Plan')}
                     </h3>
 
                     {(post.place || post.dateTime) && (
-                      <div className="editorial-card-alt p-3 space-y-1.5 mb-3 text-xs">
+                      <div className="space-y-1.5 mb-3 p-3 rounded-xl bg-surface-tint border border-border text-xs">
                         {post.place && (
                           <p className="text-ink flex items-start gap-2">
-                            <MapPin
-                              size={13}
-                              strokeWidth={1.5}
-                              className="text-terracotta mt-0.5 flex-shrink-0"
-                            />
+                            <FiMapPin size={14} className="text-primary mt-0.5 flex-shrink-0" />
                             <span>{post.place}</span>
                           </p>
                         )}
                         {post.dateTime && (
-                          <p className="text-ink-secondary flex items-center gap-2">
-                            <Clock size={13} strokeWidth={1.5} className="text-olive flex-shrink-0" />
+                          <p className="text-muted flex items-center gap-2">
+                            <FiClock size={14} className="text-primary flex-shrink-0" />
                             <span>
                               {new Date(post.dateTime).toLocaleString([], {
                                 dateStyle: 'medium',
@@ -558,97 +522,80 @@ const Hangouts = () => {
                     )}
 
                     {post.details ? (
-                      <p className="text-ink-secondary text-xs leading-relaxed whitespace-pre-wrap">
+                      <p className="text-muted text-xs leading-relaxed whitespace-pre-wrap">
                         {post.details}
                       </p>
                     ) : post.postMode === 'open' ? (
-                      <p className="text-ink-muted text-xs italic">
-                        Flexible on details — accept and sort out where and when in DMs.
+                      <p className="text-faint text-xs italic">
+                        Open to ideas — accept and message in DM to decide where & when!
                       </p>
                     ) : null}
 
                     {/* Accepted Participants */}
                     {post.acceptedBy && post.acceptedBy.length > 0 && (
-                      <div className="mt-4 pt-3 border-t border-hairline">
-                        <span className="editorial-kicker block mb-2">
+                      <div className="mt-4 pt-3 border-t border-border">
+                        <p className="text-[11px] font-semibold text-faint uppercase tracking-wider mb-2">
                           Accepted ({post.acceptedBy.length})
-                        </span>
+                        </p>
                         <div className="space-y-2">
                           {post.acceptedBy.map((entry) => {
                             const entryUserId = entry.user?._id;
-                            const entryRel = entryUserId
-                              ? relationships[entryUserId] || { status: 'none' }
-                              : { status: 'none' };
+                            const entryRel = entryUserId ? (relationships[entryUserId] || { status: 'none' }) : { status: 'none' };
                             const isBusy = requestLoadingId === entryUserId;
 
                             return (
                               <div
                                 key={entry._id || entryUserId}
-                                className="editorial-card-alt p-2.5 text-xs text-ink space-y-1.5"
+                                className="p-2.5 rounded-xl bg-surface-tint border border-border text-xs text-ink space-y-1.5"
                               >
                                 <div className="flex items-center justify-between gap-2 flex-wrap">
                                   <Link
-                                    to={
-                                      isAuthenticated && entryUserId
-                                        ? `/profile/${entryUserId}`
-                                        : '/login'
-                                    }
-                                    className="font-medium text-ink hover:text-terracotta transition-colors"
+                                    to={isAuthenticated && entryUserId ? `/profile/${entryUserId}` : '/login'}
+                                    className="font-semibold text-ink hover:text-primary transition-colors"
                                   >
                                     @{entry.user?.username}
                                   </Link>
 
                                   {isAuthor && entryUserId && (
-                                    <div className="flex items-center gap-1.5 flex-wrap">
+                                    <div className="flex items-center gap-1.5">
                                       {entryRel.status === 'accepted' && (
                                         <button
                                           onClick={() => navigate(`/messages?userId=${entryUserId}`)}
-                                          className="btn-olive px-2.5 py-1 text-[11px]"
+                                          className="px-2.5 py-1 rounded-lg bg-primary-soft border border-primary/30 text-primary hover:bg-primary-soft font-semibold text-[11px] flex items-center gap-1 cursor-pointer"
                                         >
-                                          <MessageSquare size={11} strokeWidth={1.5} /> Open DM
+                                          <FiMessageSquare size={11} /> Open DM
                                         </button>
                                       )}
                                       {entryRel.status === 'none' && (
                                         <>
-                                          <span className="text-[10px] text-ink-muted">
-                                            Not connected
-                                          </span>
+                                          <span className="text-[10px] text-faint">Not connected</span>
                                           <button
                                             onClick={() => handleSendChatRequest(entryUserId)}
                                             disabled={isBusy}
-                                            className="btn-primary px-2.5 py-1 text-[11px]"
+                                            className="px-2.5 py-1 rounded-lg bg-primary-soft border border-primary/30 text-primary hover:bg-primary-hover/30 font-semibold text-[11px] flex items-center gap-1 cursor-pointer disabled:opacity-50"
                                           >
-                                            <UserPlus size={11} strokeWidth={1.5} />{' '}
-                                            {isBusy ? 'Sending...' : 'Send Chat Request'}
+                                            <FiUserPlus size={11} /> {isBusy ? 'Sending...' : 'Send Chat Request'}
                                           </button>
                                         </>
                                       )}
                                       {entryRel.status === 'pending_sent' && (
-                                        <span className="badge-neutral">Chat Request Sent</span>
+                                        <span className="px-2 py-0.5 rounded-lg bg-mustard-soft border border-mustard/40 text-mustard-text text-[10px] font-medium">
+                                          Chat Request Sent
+                                        </span>
                                       )}
                                       {entryRel.status === 'pending_received' && (
                                         <>
                                           <button
-                                            onClick={() =>
-                                              handleAcceptChatRequest(
-                                                entryRel.requestId,
-                                                entryUserId
-                                              )
-                                            }
+                                            onClick={() => handleAcceptChatRequest(entryRel.requestId, entryUserId)}
                                             disabled={isBusy}
-                                            className="btn-olive px-2.5 py-1 text-[11px]"
+                                            className="px-2.5 py-1 rounded-lg bg-primary-soft border border-primary/30 text-primary hover:bg-primary-soft font-semibold text-[11px] flex items-center gap-1 cursor-pointer disabled:opacity-50"
                                           >
-                                            <Check size={11} strokeWidth={1.75} /> Accept Chat
+                                            <FiCheck size={11} /> Accept Chat
                                           </button>
                                           <button
-                                            onClick={() =>
-                                              handleRejectChatRequest(
-                                                entryRel.requestId,
-                                                entryUserId
-                                              )
-                                            }
+                                            onClick={() => handleRejectChatRequest(entryRel.requestId, entryUserId)}
                                             disabled={isBusy}
-                                            className="btn-secondary px-2 py-1 text-[11px]"
+                                            className="px-2 py-1 rounded-lg bg-danger-soft border border-danger/30 text-danger hover:bg-danger-soft text-[11px] cursor-pointer disabled:opacity-50"
                                           >
                                             Ignore
                                           </button>
@@ -659,9 +606,7 @@ const Hangouts = () => {
                                 </div>
 
                                 {entry.message && (
-                                  <p className="text-[11px] text-ink-secondary italic">
-                                    &ldquo;{entry.message}&rdquo;
-                                  </p>
+                                  <p className="text-[11px] text-muted italic">&ldquo;{entry.message}&rdquo;</p>
                                 )}
                               </div>
                             );
@@ -672,46 +617,40 @@ const Hangouts = () => {
                   </div>
 
                   {/* Card Actions */}
-                  <div className="pt-3 border-t border-hairline flex flex-col gap-2">
+                  <div className="pt-3 border-t border-border flex flex-col gap-2">
                     {isAuthor ? (
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => handleToggleStatus(post)}
-                          className="btn-secondary flex-1 py-2 text-xs"
+                          className="flex-1 py-2 px-3 rounded-xl bg-surface-tint hover:bg-primary-soft border border-border text-muted text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                         >
                           {post.status === 'closed' ? (
-                            <>
-                              <Unlock size={13} strokeWidth={1.5} /> Reopen
-                            </>
+                            <><FiUnlock size={13} /> Reopen</>
                           ) : (
-                            <>
-                              <Lock size={13} strokeWidth={1.5} /> Close
-                            </>
+                            <><FiLock size={13} /> Close</>
                           )}
                         </button>
                         <button
                           onClick={() => handleDeletePost(post._id)}
-                          className="px-3 py-2 rounded-md bg-terracotta-soft border border-terracotta-border text-terracotta hover:bg-terracotta hover:text-onaccent text-xs font-medium flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                          className="py-2 px-3 rounded-xl bg-danger-soft hover:bg-danger-soft border border-danger/30 text-danger text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
                           title="Delete post"
                         >
-                          <Trash2 size={13} strokeWidth={1.5} /> Delete
+                          <FiTrash2 size={13} /> Delete
                         </button>
                       </div>
                     ) : hasAccepted ? (
                       (() => {
                         const authorId = post.author?._id;
-                        const rel = authorId
-                          ? relationships[authorId] || { status: 'none' }
-                          : { status: 'none' };
+                        const rel = authorId ? (relationships[authorId] || { status: 'none' }) : { status: 'none' };
                         const isBusy = requestLoadingId === authorId;
 
                         if (rel.status === 'accepted') {
                           return (
                             <button
                               onClick={() => navigate(`/messages?userId=${authorId}`)}
-                              className="btn-olive w-full py-2.5 text-xs"
+                              className="w-full py-2.5 px-4 rounded-xl bg-primary-soft hover:bg-primary-soft border border-primary/30 text-primary font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
                             >
-                              <MessageSquare size={14} strokeWidth={1.5} />
+                              <FiMessageSquare size={14} />
                               Accepted · Discuss in DM
                             </button>
                           );
@@ -720,12 +659,12 @@ const Hangouts = () => {
                         if (rel.status === 'pending_sent') {
                           return (
                             <div className="space-y-1.5">
-                              <p className="text-[11px] text-ink-secondary text-center">
-                                Hangout accepted · Not connected yet (request pending)
+                              <p className="text-[11px] text-mustard-text text-center">
+                                Hangout accepted · Not connected yet (chat request pending)
                               </p>
                               <button
                                 disabled
-                                className="btn-secondary w-full py-2 text-xs opacity-60 cursor-not-allowed"
+                                className="w-full py-2 px-4 rounded-xl bg-mustard-soft border border-mustard/40 text-mustard-text font-semibold text-xs cursor-not-allowed"
                               >
                                 Chat Request Sent
                               </button>
@@ -736,21 +675,21 @@ const Hangouts = () => {
                         if (rel.status === 'pending_received') {
                           return (
                             <div className="space-y-2">
-                              <p className="text-[11px] text-terracotta text-center font-medium">
+                              <p className="text-[11px] text-primary text-center">
                                 @{post.author?.username} sent you a chat request to discuss
                               </p>
                               <div className="flex gap-2">
                                 <button
                                   onClick={() => handleAcceptChatRequest(rel.requestId, authorId)}
                                   disabled={isBusy}
-                                  className="btn-olive flex-1 py-2 text-xs"
+                                  className="flex-1 py-2 px-3 rounded-xl bg-primary-soft hover:bg-primary-soft border border-primary/30 text-primary font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50"
                                 >
-                                  <Check size={13} strokeWidth={1.75} /> Accept Chat Request
+                                  <FiCheck size={13} /> Accept Chat Request
                                 </button>
                                 <button
                                   onClick={() => handleRejectChatRequest(rel.requestId, authorId)}
                                   disabled={isBusy}
-                                  className="btn-secondary py-2 px-3 text-xs"
+                                  className="py-2 px-3 rounded-xl bg-danger-soft hover:bg-danger-soft border border-danger/30 text-danger font-semibold text-xs cursor-pointer disabled:opacity-50"
                                 >
                                   Ignore
                                 </button>
@@ -761,15 +700,15 @@ const Hangouts = () => {
 
                         return (
                           <div className="space-y-2">
-                            <p className="text-[11px] text-ink-secondary text-center">
+                            <p className="text-[11px] text-muted text-center">
                               Hangout accepted · Not connected in DMs yet
                             </p>
                             <button
                               onClick={() => handleSendChatRequest(authorId)}
                               disabled={isBusy}
-                              className="btn-primary w-full py-2.5 text-xs"
+                              className="w-full py-2.5 px-4 rounded-xl bg-primary-soft hover:bg-primary-hover/30 border border-primary/30 text-primary font-semibold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer disabled:opacity-50"
                             >
-                              <UserPlus size={14} strokeWidth={1.5} />
+                              <FiUserPlus size={14} />
                               {isBusy ? 'Sending...' : 'Send Chat Request to Discuss'}
                             </button>
                           </div>
@@ -778,15 +717,15 @@ const Hangouts = () => {
                     ) : post.status === 'open' ? (
                       <button
                         onClick={() => handleOpenAcceptModal(post)}
-                        className="btn-primary w-full py-2.5 text-xs"
+                        className="btn-primary w-full !py-2.5 !px-4 text-xs flex items-center justify-center gap-2 cursor-pointer"
                       >
-                        <Check size={14} strokeWidth={1.75} />
+                        <FiCheck size={14} />
                         Accept Invitation
                       </button>
                     ) : (
                       <button
                         disabled
-                        className="btn-secondary w-full py-2.5 text-xs opacity-60 cursor-not-allowed"
+                        className="w-full py-2.5 px-4 rounded-xl bg-surface-tint border border-border text-faint text-xs font-semibold cursor-not-allowed"
                       >
                         {post.status === 'filled' ? 'Spot Filled' : 'Closed'}
                       </button>
@@ -801,70 +740,66 @@ const Hangouts = () => {
 
       {/* Create Hangout Modal */}
       {showCreateModal && (
-        <div className="modal-backdrop">
-          <div className="editorial-card w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto animate-fade-in">
-            <div className="flex items-center justify-between pb-4 border-b border-hairline mb-5">
-              <div>
-                <span className="editorial-kicker block">New Bulletin</span>
-                <h3 className="font-serif font-semibold text-xl text-ink">
-                  Post Open Hangout Request
-                </h3>
-              </div>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/95 backdrop-blur-md">
+          <div className="glass-card w-full max-w-lg p-6 border border-border bg-canvas shadow-2xl max-h-[90vh] overflow-y-auto animate-scale-up">
+            <div className="flex items-center justify-between pb-4 border-b border-border mb-5">
+              <h3 className="font-display font-bold text-lg text-ink">Post Open Hangout Request</h3>
               <button
                 onClick={() => setShowCreateModal(false)}
-                className="text-ink-muted hover:text-ink p-1 cursor-pointer"
-                aria-label="Close modal"
+                className="text-faint hover:text-ink p-1 cursor-pointer"
               >
-                <X size={20} strokeWidth={1.5} />
+                <FiX size={20} />
               </button>
             </div>
 
             <form onSubmit={handleCreatePost} className="space-y-5">
               {/* Group Size Option */}
               <div>
-                <label className="editorial-kicker block mb-2">1. How Many People?</label>
+                <label className="block text-xs font-semibold text-muted mb-2">
+                  1. How many people?
+                </label>
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => setGroupType('duo')}
-                    className={`p-3 rounded-md border text-left transition-colors cursor-pointer ${
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                       groupType === 'duo'
-                        ? 'bg-terracotta-soft border-terracotta text-ink'
-                        : 'bg-surface-alt border-hairline text-ink-secondary hover:bg-surface'
+                        ? 'bg-primary-soft border-primary/30 text-ink'
+                        : 'bg-surface-tint border-border text-muted hover:bg-primary-soft'
                     }`}
                   >
-                    <div className="flex items-center gap-2 font-medium text-sm mb-0.5 text-ink">
-                      <User size={15} strokeWidth={1.5} className="text-terracotta" /> 2 People
+                    <div className="flex items-center gap-2 font-semibold text-sm mb-0.5">
+                      <FiUser size={15} /> 2 People
                     </div>
-                    <p className="text-xs text-ink-muted">1-on-1 hangout</p>
+                    <p className="text-[11px] opacity-75">1-on-1 hangout</p>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setGroupType('group')}
-                    className={`p-3 rounded-md border text-left transition-colors cursor-pointer ${
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                       groupType === 'group'
-                        ? 'bg-terracotta-soft border-terracotta text-ink'
-                        : 'bg-surface-alt border-hairline text-ink-secondary hover:bg-surface'
+                        ? 'bg-primary-soft border-primary/30 text-ink'
+                        : 'bg-surface-tint border-border text-muted hover:bg-primary-soft'
                     }`}
                   >
-                    <div className="flex items-center gap-2 font-medium text-sm mb-0.5 text-ink">
-                      <Users size={15} strokeWidth={1.5} className="text-terracotta" /> More than 2
+                    <div className="flex items-center gap-2 font-semibold text-sm mb-0.5">
+                      <FiUsers size={15} /> More than 2
                     </div>
-                    <p className="text-xs text-ink-muted">Group hangout (3+)</p>
+                    <p className="text-[11px] opacity-75">Group hangout (3+)</p>
                   </button>
                 </div>
 
                 {groupType === 'group' && (
                   <div className="mt-3 flex items-center gap-3">
-                    <label className="text-xs text-ink-secondary">Max total people (3–50):</label>
+                    <label className="text-xs text-muted">Max total people (3–50):</label>
                     <input
                       type="number"
                       min={3}
                       max={50}
                       value={maxPeople}
                       onChange={(e) => setMaxPeople(e.target.value)}
-                      className="input-field w-24 py-1.5 px-3 text-sm"
+                      className="input-field !w-24 !py-1.5 !px-3 text-sm"
                     />
                   </div>
                 )}
@@ -872,44 +807,46 @@ const Hangouts = () => {
 
               {/* Post Mode Option */}
               <div>
-                <label className="editorial-kicker block mb-2">2. Plan or Spontaneous?</label>
+                <label className="block text-xs font-semibold text-muted mb-2">
+                  2. Plan or Spontaneous?
+                </label>
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
                     onClick={() => setPostMode('planned')}
-                    className={`p-3 rounded-md border text-left transition-colors cursor-pointer ${
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                       postMode === 'planned'
-                        ? 'bg-olive-soft border-olive text-ink'
-                        : 'bg-surface-alt border-hairline text-ink-secondary hover:bg-surface'
+                        ? 'bg-primary-soft border-border-strong text-ink'
+                        : 'bg-surface-tint border-border text-muted hover:bg-primary-soft'
                     }`}
                   >
-                    <div className="flex items-center gap-2 font-medium text-sm mb-0.5 text-ink">
-                      <Calendar size={15} strokeWidth={1.5} className="text-olive" /> Plan Details
+                    <div className="flex items-center gap-2 font-semibold text-sm mb-0.5">
+                      <FiCalendar size={15} /> Plan Details
                     </div>
-                    <p className="text-xs text-ink-muted">Add place, time &amp; notes</p>
+                    <p className="text-[11px] opacity-75">Add place, time & details</p>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setPostMode('open')}
-                    className={`p-3 rounded-md border text-left transition-colors cursor-pointer ${
+                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                       postMode === 'open'
-                        ? 'bg-olive-soft border-olive text-ink'
-                        : 'bg-surface-alt border-hairline text-ink-secondary hover:bg-surface'
+                        ? 'bg-primary-soft border-border-strong text-ink'
+                        : 'bg-surface-tint border-border text-muted hover:bg-primary-soft'
                     }`}
                   >
-                    <div className="flex items-center gap-2 font-medium text-sm mb-0.5 text-ink">
-                      <MessageSquare size={15} strokeWidth={1.5} className="text-olive" /> Need to Hangout
+                    <div className="flex items-center gap-2 font-semibold text-sm mb-0.5">
+                      <FiMessageSquare size={15} /> Need to Hangout
                     </div>
-                    <p className="text-xs text-ink-muted">Decide place &amp; time in DM</p>
+                    <p className="text-[11px] opacity-75">Decide place & time in DM</p>
                   </button>
                 </div>
               </div>
 
               {/* Title */}
               <div>
-                <label className="editorial-kicker block mb-1.5">
-                  Title / Headline <span className="text-ink-muted lowercase">(optional)</span>
+                <label className="block text-xs font-semibold text-muted mb-1.5">
+                  Title / Headline <span className="text-faint">(optional)</span>
                 </label>
                 <input
                   type="text"
@@ -921,7 +858,7 @@ const Hangouts = () => {
                   }
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="input-field text-sm py-2.5"
+                  className="input-field text-sm !py-2.5"
                 />
               </div>
 
@@ -929,23 +866,27 @@ const Hangouts = () => {
               {postMode === 'planned' && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="editorial-kicker block mb-1.5">Place / Location</label>
+                    <label className="block text-xs font-semibold text-muted mb-1.5">
+                      Place / Location
+                    </label>
                     <input
                       type="text"
                       maxLength={150}
                       placeholder="e.g. Bandra Bandstand / Cafe..."
                       value={place}
                       onChange={(e) => setPlace(e.target.value)}
-                      className="input-field text-sm py-2.5"
+                      className="input-field text-sm !py-2.5"
                     />
                   </div>
                   <div>
-                    <label className="editorial-kicker block mb-1.5">Date &amp; Time</label>
+                    <label className="block text-xs font-semibold text-muted mb-1.5">
+                      Date & Time
+                    </label>
                     <input
                       type="datetime-local"
                       value={dateTime}
                       onChange={(e) => setDateTime(e.target.value)}
-                      className="input-field text-sm py-2.5"
+                      className="input-field text-sm !py-2.5"
                     />
                   </div>
                 </div>
@@ -953,31 +894,31 @@ const Hangouts = () => {
 
               {/* Other Details */}
               <div>
-                <label className="editorial-kicker block mb-1.5">
-                  Other Details / Vibe <span className="text-ink-muted lowercase">(optional)</span>
+                <label className="block text-xs font-semibold text-muted mb-1.5">
+                  Other Details / Vibe <span className="text-faint">(optional)</span>
                 </label>
                 <textarea
                   rows={3}
                   maxLength={500}
-                  placeholder="Share budget, preferred area, or what you're in the mood for..."
+                  placeholder="Share budget, preferred area, interests, or what you're in the mood for..."
                   value={details}
                   onChange={(e) => setDetails(e.target.value)}
-                  className="input-field text-sm py-2.5 resize-none"
+                  className="input-field text-sm !py-2.5 resize-none"
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-2 border-t border-hairline">
+              <div className="flex justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="btn-secondary py-2.5 px-4 text-sm cursor-pointer"
+                  className="btn-secondary !py-2.5 !px-4 text-sm cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="btn-primary py-2.5 px-5 text-sm cursor-pointer"
+                  className="btn-primary !py-2.5 !px-5 text-sm cursor-pointer"
                 >
                   {submitting ? 'Posting...' : 'Post Hangout'}
                 </button>
@@ -989,46 +930,34 @@ const Hangouts = () => {
 
       {/* Accept Invitation Modal */}
       {acceptTarget && (
-        <div className="modal-backdrop">
-          <div className="editorial-card w-full max-w-md p-6 animate-fade-in">
-            <div className="flex items-center justify-between pb-3 border-b border-hairline mb-4">
-              <h3 className="font-serif font-semibold text-lg text-ink">
-                Accept Hangout Invitation
-              </h3>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/95 backdrop-blur-md">
+          <div className="glass-card w-full max-w-md p-6 border border-border bg-canvas shadow-2xl animate-scale-up">
+            <div className="flex items-center justify-between pb-3 border-b border-border mb-4">
+              <h3 className="font-display font-bold text-lg text-ink">Accept Hangout Invitation</h3>
               <button
                 onClick={() => setAcceptTarget(null)}
-                className="text-ink-muted hover:text-ink p-1 cursor-pointer"
-                aria-label="Close modal"
+                className="text-faint hover:text-ink p-1 cursor-pointer"
               >
-                <X size={20} strokeWidth={1.5} />
+                <FiX size={20} />
               </button>
             </div>
 
-            <p className="text-ink-secondary text-xs mb-4 leading-relaxed">
+            <p className="text-muted text-xs mb-4 leading-relaxed">
               {relationships[acceptTarget.author?._id]?.status === 'accepted' ? (
                 <>
-                  You are already connected with{' '}
-                  <span className="text-olive font-semibold">
-                    @{acceptTarget.author?.username}
-                  </span>
-                  . After accepting, you can message them directly in DMs.
+                  You are already connected with <span className="text-primary font-semibold">@{acceptTarget.author?.username}</span>. After accepting, you can message them directly in DMs.
                 </>
               ) : (
                 <>
-                  You aren&apos;t connected with{' '}
-                  <span className="text-terracotta font-semibold">
-                    @{acceptTarget.author?.username}
-                  </span>{' '}
-                  in DMs yet. Accepting adds you to this hangout, and either of you can then send
-                  and accept a chat request to discuss.
+                  You aren&apos;t connected with <span className="text-primary font-semibold">@{acceptTarget.author?.username}</span> in DMs yet. Accepting adds you to this hangout, and either of you can then send and accept a chat request to discuss.
                 </>
               )}
             </p>
 
             <form onSubmit={handleConfirmAccept} className="space-y-4">
               <div>
-                <label className="editorial-kicker block mb-1.5">
-                  Note for the hangout <span className="text-ink-muted lowercase">(optional)</span>
+                <label className="block text-xs font-semibold text-muted mb-1.5">
+                  Note for the hangout <span className="text-faint">(optional)</span>
                 </label>
                 <textarea
                   rows={3}
@@ -1036,25 +965,25 @@ const Hangouts = () => {
                   placeholder="Share when you're free or what vibe you're up for..."
                   value={acceptNote}
                   onChange={(e) => setAcceptNote(e.target.value)}
-                  className="input-field text-sm py-2.5 resize-none"
+                  className="input-field text-sm !py-2.5 resize-none"
                 />
               </div>
 
-              <div className="flex justify-end gap-3 pt-2 border-t border-hairline">
+              <div className="flex justify-end gap-3">
                 <button
                   type="button"
                   onClick={() => setAcceptTarget(null)}
                   disabled={accepting}
-                  className="btn-secondary py-2 px-4 text-sm cursor-pointer"
+                  className="btn-secondary !py-2 !px-4 text-sm cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={accepting}
-                  className="btn-primary py-2 px-5 text-sm cursor-pointer"
+                  className="btn-primary !py-2 !px-5 text-sm flex items-center gap-2 cursor-pointer"
                 >
-                  <Check size={14} strokeWidth={1.75} />
+                  <FiCheck size={14} />
                   {accepting ? 'Accepting...' : 'Accept Invitation'}
                 </button>
               </div>

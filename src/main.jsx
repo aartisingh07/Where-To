@@ -25,6 +25,7 @@ createRoot(document.getElementById('root')).render(
             newestOnTop
             closeOnClick
             pauseOnHover
+            theme="dark"
           />
         </AuthProvider>
       </ThemeProvider>

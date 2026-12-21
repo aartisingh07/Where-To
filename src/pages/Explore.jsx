@@ -1,37 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import {
-  MapPin,
-  AlertCircle,
-  RefreshCw,
-  ArrowRight,
-  ArrowLeft,
-  Search,
-  Compass,
-  Users,
-  Heart,
-  Home as HomeIcon,
-  User,
-  Coffee,
-  Utensils,
-  Waves,
-  Eye,
-  Trees,
-  Landmark,
-  ShoppingBag,
-  Music,
-  Mountain,
-  Activity,
-  Flame,
-  BookOpen,
-  Film,
-  Navigation,
-  Footprints,
-  Bike,
-  Car,
-  Sparkles,
-  Check,
-} from 'lucide-react';
+import { FiMapPin, FiNavigation, FiAlertCircle, FiRefreshCw, FiArrowRight, FiArrowLeft, FiSearch, FiCompass } from 'react-icons/fi';
 import { toast } from 'react-toastify';
 import useGeolocation from '../hooks/useGeolocation';
 import { placeService } from '../services/placeService';
@@ -41,262 +9,209 @@ import PlaceCard from '../components/places/PlaceCard';
 const groupCategories = [
   {
     id: 'friends',
+    emoji: '👥',
     label: 'Friends',
-    tagline: 'Squad Outings',
+    tagline: 'Squad Outings & Fun',
     desc: 'Malls, concerts, trekking, sports & street food crawls',
   },
   {
     id: 'couples',
+    emoji: '❤️',
     label: 'Couples',
-    tagline: 'Quiet Getaways',
+    tagline: 'Romantic Getaways',
     desc: 'Beaches, cozy cafes, fine dining & sunset viewpoints',
   },
   {
     id: 'family',
+    emoji: '👨‍👩‍👧‍👦',
     label: 'Family',
-    tagline: 'All Ages Together',
-    desc: 'Family beaches, parks, malls, zoos & picnic lawns',
+    tagline: 'Quality Family Time',
+    desc: 'Family beaches, theme parks, malls, zoos & picnic spots',
   },
   {
     id: 'solo',
+    emoji: '🧘',
     label: 'Solo Outing',
-    tagline: 'Unrushed Me-Time',
-    desc: 'Reading cafes, peaceful parks, bookstores & scenic rides',
+    tagline: 'Me-Time & Self Care',
+    desc: 'Reading cafes, peaceful parks, bookstores, solo movies & scenic drives',
   },
 ];
 
-const GroupIcon = ({ id, size = 20 }) => {
-  const props = { size, strokeWidth: 1.5 };
-  switch (id) {
-    case 'friends':
-      return <Users {...props} />;
-    case 'couples':
-      return <Heart {...props} />;
-    case 'family':
-      return <HomeIcon {...props} />;
-    default:
-      return <User {...props} />;
-  }
-};
-
 const vibeOptions = {
   couples: [
-    { id: 'beaches', label: 'Beaches & Sunsets', desc: 'Sandy shorelines, ocean breeze, and sunset walks' },
-    { id: 'cafes', label: 'Cozy Cafes & Bakery', desc: 'Aromatic coffee, pastries, and unhurried talks' },
-    { id: 'romantic_dining', label: 'Fine Dining', desc: 'Candlelight tables and thoughtful menus' },
-    { id: 'scenic_spots', label: 'Scenic Viewpoints', desc: 'Panoramic overlooks, gardens, and quiet lookouts' },
-    { id: 'nature', label: 'Stargazing & Nature', desc: 'Quiet lakesides, parks, and open night skies' },
+    { id: 'beaches',          emoji: '🏖️', label: 'Beaches & Sunsets',     desc: 'Sandy shorelines, ocean waves, and romantic sunset walks' },
+    { id: 'cafes',            emoji: '☕', label: 'Cozy Cafes & Bakery',  desc: 'Aromatic coffee, sweet pastries, and quiet conversations' },
+    { id: 'romantic_dining',  emoji: '🍷', label: 'Fine Dining',          desc: 'Candlelight dinners and premium gourmet restaurants' },
+    { id: 'scenic_spots',     emoji: '🌄', label: 'Scenic Viewpoints',     desc: 'Panoramic skyline views, lush gardens, and photo spots' },
+    { id: 'nature',           emoji: '🌟', label: 'Stargazing & Nature',    desc: 'Quiet lakesides, parks, and starry outdoor escapes' },
   ],
   family: [
-    { id: 'beaches', label: 'Family Beaches', desc: 'Open beaches with room to walk and relax' },
-    { id: 'parks', label: 'Amusement & Parks', desc: 'Theme parks, green gardens, and outdoor play areas' },
-    { id: 'malls', label: 'Malls & Shopping', desc: 'Spacious malls with arcades and food courts' },
-    { id: 'zoos', label: 'Zoos & Aquariums', desc: 'Wildlife sanctuaries and aquariums' },
-    { id: 'museums', label: 'Museums & Monuments', desc: 'Heritage landmarks, science halls, and galleries' },
-    { id: 'picnic', label: 'Picnic Spots', desc: 'Botanical gardens, lakes, and shady lawns' },
+    { id: 'beaches',          emoji: '🏖️', label: 'Family Beaches',       desc: 'Safe, clean beaches with watersports and sunset views' },
+    { id: 'parks',            emoji: '🎢', label: 'Amusement & Parks',     desc: 'Theme parks, green gardens, and fun outdoor play areas' },
+    { id: 'malls',            emoji: '🛍️', label: 'Malls & Shopping',     desc: 'Spacious malls with kid zones, gaming arcades, and food courts' },
+    { id: 'zoos',             emoji: '🦁', label: 'Zoos & Aquariums',      desc: 'Exciting wildlife, aquariums, and animal parks' },
+    { id: 'museums',          emoji: '🏛️', label: 'Museums & Monuments',   desc: 'Historical heritage, science centers, and art galleries' },
+    { id: 'picnic',           emoji: '🍉', label: 'Picnic Spots',          desc: 'Lush botanical gardens, lakes, and relaxing lawns' },
   ],
   friends: [
-    { id: 'malls', label: 'Malls & Arcades', desc: 'Shopping malls, bowling, arcade games, and bites' },
-    { id: 'concerts', label: 'Concerts & Clubs', desc: 'Live music venues, bars, and late-night rooms' },
-    { id: 'trekking', label: 'Adventurous Trekking', desc: 'Forts, forest trails, and sunrise hikes' },
-    { id: 'sports', label: 'Sports & Turf Games', desc: 'Turf grounds, courts, and active hangouts' },
-    { id: 'food_crawl', label: 'Street Food Crawl', desc: 'Local food streets, stalls, and late snacks' },
-    { id: 'camping', label: 'Camping & Outdoors', desc: 'Lakeside camps, bonfires, and fresh air' },
+    { id: 'malls',            emoji: '🛍️', label: 'Malls & Arcades',      desc: 'Shopping malls, bowling, arcade gaming, and food courts' },
+    { id: 'concerts',         emoji: '🎵', label: 'Concerts & Clubs',     desc: 'Live music venues, bars, pubs, and high-energy nightlife' },
+    { id: 'trekking',         emoji: '🧗', label: 'Adventurous Trekking', desc: 'Mountain peaks, forest trails, and hiking adventures' },
+    { id: 'sports',           emoji: '⚽', label: 'Sports & Turf Games',  desc: 'Turf grounds, sports arenas, and action activities' },
+    { id: 'food_crawl',       emoji: '🍕', label: 'Street Food Crawl',    desc: 'Local street food, junk food hubs, and popular cafes' },
+    { id: 'camping',          emoji: '⛺', label: 'Camping & Outdoors',   desc: 'Outdoor bonfires, lakeside camping, and nature trails' },
   ],
   solo: [
-    { id: 'solo_cafes', label: 'Cozy Reading Cafes', desc: 'Quiet corners, good coffee, and calm playlists' },
-    { id: 'bookstores', label: 'Bookstores & Nooks', desc: 'Indie bookshops and quiet browsing rooms' },
-    { id: 'nature_trails', label: 'Peaceful Nature Trails', desc: 'Botanical gardens, lakes, and morning walks' },
-    { id: 'art_museums', label: 'Art Galleries & Museums', desc: 'Solo gallery walks and quiet exhibits' },
-    { id: 'solo_cinema', label: 'Solo Movie Date', desc: 'Matinee screenings and quiet theater time' },
-    { id: 'scenic_drives', label: 'Scenic Drives & Rides', desc: 'Coastal promenades and unhurried routes' },
+    { id: 'solo_cafes',    emoji: '☕', label: 'Cozy Reading Cafes',   desc: 'Quiet corners, artisanal coffee, and peaceful reading vibes' },
+    { id: 'bookstores',    emoji: '📚', label: 'Bookstores & Nooks',   desc: 'Indie bookshops, quiet nooks, and literary retreats' },
+    { id: 'nature_trails', emoji: '🌿', label: 'Peaceful Nature Trails',desc: 'Botanical gardens, tranquil lakesides, and quiet morning walks' },
+    { id: 'art_museums',   emoji: '🎨', label: 'Art Galleries & Museums',desc: 'Solo gallery walks, historical museums, and creative exhibits' },
+    { id: 'solo_cinema',   emoji: '🎬', label: 'Solo Movie Date',      desc: 'Comfortable theater seats, popcorn, and solo movie date vibes' },
+    { id: 'scenic_drives', emoji: '🛵', label: 'Scenic Drives & Rides',desc: 'Long peaceful drives, sea links, and scenic road trips' },
   ],
-};
-
-const VibeIcon = ({ id }) => {
-  const props = { size: 18, strokeWidth: 1.5 };
-  switch (id) {
-    case 'beaches':
-      return <Waves {...props} />;
-    case 'cafes':
-    case 'solo_cafes':
-      return <Coffee {...props} />;
-    case 'romantic_dining':
-    case 'food_crawl':
-      return <Utensils {...props} />;
-    case 'scenic_spots':
-    case 'scenic_drives':
-      return <Eye {...props} />;
-    case 'nature':
-    case 'parks':
-    case 'picnic':
-    case 'nature_trails':
-      return <Trees {...props} />;
-    case 'museums':
-    case 'art_museums':
-      return <Landmark {...props} />;
-    case 'malls':
-      return <ShoppingBag {...props} />;
-    case 'concerts':
-      return <Music {...props} />;
-    case 'trekking':
-      return <Mountain {...props} />;
-    case 'sports':
-      return <Activity {...props} />;
-    case 'camping':
-      return <Flame {...props} />;
-    case 'bookstores':
-      return <BookOpen {...props} />;
-    case 'solo_cinema':
-      return <Film {...props} />;
-    default:
-      return <Compass {...props} />;
-  }
 };
 
 const distances = [
-  { id: 2000, label: 'Nearby', desc: 'Within 2 km', kind: 'walk' },
-  { id: 5000, label: 'Mid-range', desc: 'Within 5 km', kind: 'bike' },
-  { id: 10000, label: 'Anywhere', desc: 'Within 10 km', kind: 'car' },
+  { id: 2000,  label: 'Nearby',    desc: 'Within 2 km',   emoji: '🚶' },
+  { id: 5000,  label: 'Mid-range', desc: 'Within 5 km',   emoji: '🛵' },
+  { id: 10000, label: 'Anywhere',  desc: 'Within 10 km',  emoji: '🚗' },
 ];
 
 const featuredVibePlaces = {
+  // Couples
   beaches: [
-    { name: 'Marine Drive', city: 'Mumbai', query: 'Marine Drive, Mumbai, India' },
-    { name: 'Baga Beach', city: 'Goa', query: 'Baga Beach, Goa, India' },
-    { name: 'Radhanagar Beach', city: 'Andaman', query: 'Radhanagar Beach, Andaman, India' },
-    { name: 'Palolem Beach', city: 'Goa', query: 'Palolem Beach, Goa, India' },
+    { name: 'Marine Drive', city: 'Mumbai', query: 'Marine Drive, Mumbai, India', emoji: '🌅' },
+    { name: 'Baga Beach', city: 'Goa', query: 'Baga Beach, Goa, India', emoji: '🏖️' },
+    { name: 'Radhanagar Beach', city: 'Andaman', query: 'Radhanagar Beach, Andaman, India', emoji: '🌊' },
+    { name: 'Palolem Beach', city: 'Goa', query: 'Palolem Beach, Goa, India', emoji: '🏝️' },
   ],
   cafes: [
-    { name: 'Bandra Coffee House', city: 'Mumbai', query: 'Bandra, Mumbai, India' },
-    { name: 'Cyber Hub Cafes', city: 'Gurugram', query: 'Cyber Hub, Gurugram, India' },
-    { name: 'Koregaon Park Cafes', city: 'Pune', query: 'Koregaon Park, Pune, India' },
+    { name: 'Bandra Coffee House', city: 'Mumbai', query: 'Bandra, Mumbai, India', emoji: '☕' },
+    { name: 'Cyber Hub Cafes', city: 'Gurugram', query: 'Cyber Hub, Gurugram, India', emoji: '🥐' },
+    { name: 'Koregaon Park Cafes', city: 'Pune', query: 'Koregaon Park, Pune, India', emoji: '🍩' },
   ],
   romantic_dining: [
-    { name: 'Aer Rooftop Lounge', city: 'Mumbai', query: 'Aer Rooftop, Mumbai, India' },
-    { name: 'Olive Bar & Kitchen', city: 'Delhi', query: 'Olive Bar Kitchen, Delhi, India' },
-    { name: 'Thalassa Waterfront', city: 'Goa', query: 'Thalassa, Goa, India' },
+    { name: 'Aer Rooftop Lounge', city: 'Mumbai', query: 'Aer Rooftop, Mumbai, India', emoji: '🍷' },
+    { name: 'Olive Bar & Kitchen', city: 'Delhi', query: 'Olive Bar Kitchen, Delhi, India', emoji: '🕯️' },
+    { name: 'Thalassa Waterfront', city: 'Goa', query: 'Thalassa, Goa, India', emoji: '🌅' },
   ],
   scenic_spots: [
-    { name: 'Bandra Fort Sunset', city: 'Mumbai', query: 'Bandra Fort, Mumbai, India' },
-    { name: 'Tiger Point Views', city: 'Lonavala', query: 'Tiger Point, Lonavala, India' },
-    { name: 'Nandi Hills Viewpoint', city: 'Bangalore', query: 'Nandi Hills, Bangalore, India' },
+    { name: 'Bandra Fort Sunset', city: 'Mumbai', query: 'Bandra Fort, Mumbai, India', emoji: '🌄' },
+    { name: 'Tiger Point Views', city: 'Lonavala', query: 'Tiger Point, Lonavala, India', emoji: '⛰️' },
+    { name: 'Nandi Hills Viewpoint', city: 'Bangalore', query: 'Nandi Hills, Bangalore, India', emoji: '🌅' },
   ],
+
+  // Family
   parks: [
-    { name: 'Wonderla Amusement Park', city: 'Bangalore', query: 'Wonderla, Bangalore, India' },
-    { name: 'Imagicaa World Theme Park', city: 'Lonavala', query: 'Imagicaa, Lonavala, India' },
-    { name: 'Sanjay Gandhi National Park', city: 'Mumbai', query: 'Sanjay Gandhi National Park, Mumbai, India' },
+    { name: 'Wonderla Amusement Park', city: 'Bangalore', query: 'Wonderla, Bangalore, India', emoji: '🎢' },
+    { name: 'Imagicaa World Theme Park', city: 'Lonavala', query: 'Imagicaa, Lonavala, India', emoji: '🎠' },
+    { name: 'Sanjay Gandhi National Park', city: 'Mumbai', query: 'Sanjay Gandhi National Park, Mumbai, India', emoji: '🌳' },
   ],
   malls: [
-    { name: 'Phoenix Palladium Mall', city: 'Mumbai', query: 'Phoenix Palladium, Mumbai, India' },
-    { name: 'DLF Mall of India', city: 'Noida', query: 'DLF Mall of India, Noida, India' },
-    { name: 'Lulu International Mall', city: 'Kochi', query: 'Lulu Mall, Kochi, India' },
+    { name: 'Phoenix Palladium Mall', city: 'Mumbai', query: 'Phoenix Palladium, Mumbai, India', emoji: '🛍️' },
+    { name: 'DLF Mall of India', city: 'Noida', query: 'DLF Mall of India, Noida, India', emoji: '🏬' },
+    { name: 'Lulu International Mall', city: 'Kochi', query: 'Lulu Mall, Kochi, India', emoji: '🍿' },
   ],
   zoos: [
-    { name: 'Mysore Zoo & Sanctuary', city: 'Karnataka', query: 'Mysore Zoo, Karnataka, India' },
-    { name: 'Veermata Jijabai Zoo', city: 'Mumbai', query: 'Byculla Zoo, Mumbai, India' },
+    { name: 'Mysore Zoo & Sanctuary', city: 'Karnataka', query: 'Mysore Zoo, Karnataka, India', emoji: '🦁' },
+    { name: 'Veermata Jijabai Zoo', city: 'Mumbai', query: 'Byculla Zoo, Mumbai, India', emoji: '🦒' },
   ],
+
+  // Friends
   concerts: [
-    { name: 'Hard Rock Cafe', city: 'Mumbai', query: 'Hard Rock Cafe, Mumbai, India' },
-    { name: 'Hauz Khas Social Pub', city: 'Delhi', query: 'Hauz Khas Social, Delhi, India' },
-    { name: 'Tito’s Nightclub Lane', city: 'Goa', query: 'Titos Lane, Goa, India' },
+    { name: 'Hard Rock Cafe', city: 'Mumbai', query: 'Hard Rock Cafe, Mumbai, India', emoji: '🎸' },
+    { name: 'Hauz Khas Social Pub', city: 'Delhi', query: 'Hauz Khas Social, Delhi, India', emoji: '🎧' },
+    { name: 'Tito’s Nightclub Lane', city: 'Goa', query: 'Titos Lane, Goa, India', emoji: '🍹' },
   ],
   trekking: [
-    { name: 'Sinhagad Fort Trek', city: 'Pune', query: 'Sinhagad Fort, Pune, India' },
-    { name: 'Rajmachi Fort Trail', city: 'Lonavala', query: 'Rajmachi, Lonavala, India' },
-    { name: 'Triund Hill Trek', city: 'Himachal', query: 'Triund, Dharamshala, India' },
+    { name: 'Sinhagad Fort Trek', city: 'Pune', query: 'Sinhagad Fort, Pune, India', emoji: '🧗' },
+    { name: 'Rajmachi Fort Trail', city: 'Lonavala', query: 'Rajmachi, Lonavala, India', emoji: '🎒' },
+    { name: 'Triund Hill Trek', city: 'Himachal', query: 'Triund, Dharamshala, India', emoji: '🏔️' },
   ],
   sports: [
-    { name: 'Padel & Turf Arena', city: 'Mumbai', query: 'Turf Arena, Mumbai, India' },
-    { name: 'Smaaash Arcade', city: 'Gurugram', query: 'Smaaash, Gurugram, India' },
+    { name: 'Padel & Turf Arena', city: 'Mumbai', query: 'Turf Arena, Mumbai, India', emoji: '⚽' },
+    { name: 'Smaaash Arcade', city: 'Gurugram', query: 'Smaaash, Gurugram, India', emoji: '🎳' },
   ],
   food_crawl: [
-    { name: 'Mohammad Ali Road Street Food', city: 'Mumbai', query: 'Mohammad Ali Road, Mumbai, India' },
-    { name: 'Chandni Chowk Food Crawl', city: 'Delhi', query: 'Chandni Chowk, Delhi, India' },
-    { name: 'VV Puram Food Street', city: 'Bangalore', query: 'VV Puram, Bangalore, India' },
+    { name: 'Mohammad Ali Road Street Food', city: 'Mumbai', query: 'Mohammad Ali Road, Mumbai, India', emoji: '🍕' },
+    { name: 'Chandni Chowk Food Crawl', city: 'Delhi', query: 'Chandni Chowk, Delhi, India', emoji: '🥙' },
+    { name: 'VV Puram Food Street', city: 'Bangalore', query: 'VV Puram, Bangalore, India', emoji: '🥞' },
   ],
+
+  // Solo Outing
   solo_cafes: [
-    { name: 'Prithvi Cafe & Book Corner', city: 'Mumbai', query: 'Prithvi Cafe, Mumbai, India' },
-    { name: 'Subko Coffee Roasters', city: 'Mumbai', query: 'Subko Coffee, Mumbai, India' },
-    { name: 'Blue Tokai Roasters', city: 'Bangalore', query: 'Blue Tokai, Bangalore, India' },
-    { name: 'Kunzum Travel Cafe', city: 'Delhi', query: 'Kunzum Travel Cafe, Delhi, India' },
+    { name: 'Prithvi Cafe & Book Corner', city: 'Mumbai', query: 'Prithvi Cafe, Mumbai, India', emoji: '☕' },
+    { name: 'Subko Coffee Roasters', city: 'Mumbai', query: 'Subko Coffee, Mumbai, India', emoji: '🥐' },
+    { name: 'Blue Tokai Roasters', city: 'Bangalore', query: 'Blue Tokai, Bangalore, India', emoji: '☕' },
+    { name: 'Kunzum Travel Cafe', city: 'Delhi', query: 'Kunzum Travel Cafe, Delhi, India', emoji: '📖' },
   ],
   bookstores: [
-    { name: 'Kitab Khana Bookstore', city: 'Mumbai', query: 'Kitab Khana, Mumbai, India' },
-    { name: 'Blossom Book House', city: 'Bangalore', query: 'Blossom Book House, Bangalore, India' },
-    { name: 'Bahrisons Booksellers', city: 'Delhi', query: 'Bahrisons, Delhi, India' },
+    { name: 'Kitab Khana Bookstore', city: 'Mumbai', query: 'Kitab Khana, Mumbai, India', emoji: '📚' },
+    { name: 'Blossom Book House', city: 'Bangalore', query: 'Blossom Book House, Bangalore, India', emoji: '📖' },
+    { name: 'Bahrisons Booksellers', city: 'Delhi', query: 'Bahrisons, Delhi, India', emoji: '📕' },
   ],
   nature_trails: [
-    { name: 'Cubbon Park Walkways', city: 'Bangalore', query: 'Cubbon Park, Bangalore, India' },
-    { name: 'Lodhi Garden Lawns', city: 'Delhi', query: 'Lodhi Garden, Delhi, India' },
-    { name: 'Sanjay Gandhi Forest Trail', city: 'Mumbai', query: 'Sanjay Gandhi National Park, Mumbai, India' },
+    { name: 'Cubbon Park Walkways', city: 'Bangalore', query: 'Cubbon Park, Bangalore, India', emoji: '🌳' },
+    { name: 'Lodhi Garden Lawns', city: 'Delhi', query: 'Lodhi Garden, Delhi, India', emoji: '🌿' },
+    { name: 'Sanjay Gandhi Forest Trail', city: 'Mumbai', query: 'Sanjay Gandhi National Park, Mumbai, India', emoji: '🍃' },
   ],
   art_museums: [
-    { name: 'CSMVS Museum & Art Gallery', city: 'Mumbai', query: 'CSMVS Museum, Mumbai, India' },
-    { name: 'National Gallery of Modern Art', city: 'New Delhi', query: 'NGMA, New Delhi, India' },
-    { name: 'Kiran Nadar Museum of Art', city: 'Noida', query: 'Kiran Nadar Museum, Noida, India' },
+    { name: 'CSMVS Museum & Art Gallery', city: 'Mumbai', query: 'CSMVS Museum, Mumbai, India', emoji: '🏛️' },
+    { name: 'National Gallery of Modern Art', city: 'New Delhi', query: 'NGMA, New Delhi, India', emoji: '🎨' },
+    { name: 'Kiran Nadar Museum of Art', city: 'Noida', query: 'Kiran Nadar Museum, Noida, India', emoji: '🖼️' },
   ],
   solo_cinema: [
-    { name: 'PVR Director’s Cut', city: 'Delhi', query: 'PVR Directors Cut, Delhi, India' },
-    { name: 'Inox Insignia Cinema', city: 'Mumbai', query: 'Inox Insignia, Mumbai, India' },
+    { name: 'PVR Director’s Cut', city: 'Delhi', query: 'PVR Directors Cut, Delhi, India', emoji: '🎬' },
+    { name: 'Inox Insignia Cinema', city: 'Mumbai', query: 'Inox Insignia, Mumbai, India', emoji: '🍿' },
   ],
   scenic_drives: [
-    { name: 'Bandra-Worli Sea Link Ride', city: 'Mumbai', query: 'Bandra Worli Sea Link, Mumbai, India' },
-    { name: 'Carter Road Promenade Walk', city: 'Mumbai', query: 'Carter Road, Mumbai, India' },
-    { name: 'ECR Coastal Road Drive', city: 'Chennai', query: 'East Coast Road, Chennai, India' },
+    { name: 'Bandra-Worli Sea Link Ride', city: 'Mumbai', query: 'Bandra Worli Sea Link, Mumbai, India', emoji: '🌉' },
+    { name: 'Carter Road Promenade Walk', city: 'Mumbai', query: 'Carter Road, Mumbai, India', emoji: '🛵' },
+    { name: 'ECR Coastal Road Drive', city: 'Chennai', query: 'East Coast Road, Chennai, India', emoji: '🌊' },
   ],
 };
 
 // ─── Step Indicator ─────────────────────────────────────────────
 const StepIndicator = ({ step, currentStep }) => (
-  <div
-    className={`flex items-center justify-center w-8 h-8 rounded-full text-xs font-mono font-semibold border transition-colors ${
-      step < currentStep
-        ? 'bg-olive border-olive text-onaccent'
-        : step === currentStep
-        ? 'bg-terracotta-soft border-terracotta text-terracotta'
-        : 'bg-surface border-hairline text-ink-muted'
-    }`}
+  <div className={`flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold transition-all duration-300
+    ${step < currentStep ? 'bg-primary text-ink shadow-card' :
+      step === currentStep ? 'bg-primary-soft border-2 border-primary/30 text-primary' :
+      'bg-surface-tint text-faint'}`}
   >
-    {step < currentStep ? <Check size={14} strokeWidth={2} /> : `0${step}`}
+    {step < currentStep ? '✓' : step}
   </div>
 );
 
 // ─── Skeleton Loader ─────────────────────────────────────────────
 const PlaceSkeleton = () => (
-  <div className="editorial-card overflow-hidden">
-    <div className="h-28 bg-surface-alt border-b border-hairline animate-pulse" />
-    <div className="p-4 space-y-3">
-      <div className="h-4 bg-surface-alt rounded-sm w-3/4 animate-pulse" />
-      <div className="h-3 bg-surface-alt rounded-sm w-1/2 animate-pulse" />
-      <div className="h-9 bg-surface-alt rounded-md animate-pulse" />
+  <div className="glass-card overflow-hidden">
+    <div className="h-2 bg-surface-tint" />
+    <div className="p-5 space-y-3">
+      <div className="flex gap-3">
+        <div className="w-8 h-8 skeleton rounded-lg" />
+        <div className="flex-1 space-y-2">
+          <div className="h-4 skeleton rounded w-3/4" />
+          <div className="h-3 skeleton rounded w-1/4" />
+        </div>
+      </div>
+      <div className="h-3 skeleton rounded w-1/2" />
+      <div className="h-10 skeleton rounded-xl" />
     </div>
   </div>
 );
 
 // ─── Main Explore Page ───────────────────────────────────────────
 const Explore = () => {
-  const [searchParams] = useSearchParams();
-  const initialGroup = searchParams.get('group');
-  const initialVibe = searchParams.get('vibe');
-  const validGroup = initialGroup && vibeOptions[initialGroup] ? initialGroup : null;
-  const validVibe =
-    validGroup &&
-    initialVibe &&
-    (initialVibe === 'all' || vibeOptions[validGroup].some((v) => v.id === initialVibe))
-      ? initialVibe
-      : null;
-
-  const [step, setStep] = useState(validGroup && validVibe ? 3 : validGroup ? 2 : 1);
-  const [groupCategory, setGroupCategory] = useState(validGroup);
-  const [vibe, setVibe] = useState(validVibe);
+  const [step, setStep] = useState(1);                      // 1 = Group, 2 = Vibe, 3 = Location, 4 = Results
+  const [groupCategory, setGroupCategory] = useState(null);  // 'friends' | 'couples' | 'family'
+  const [vibe, setVibe] = useState(null);                   // e.g. 'beaches', 'cafes', 'malls'
   const [distance, setDistance] = useState(5000);
   const [places, setPlaces] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [locationQuery, setLocationQuery] = useState('');
   const [resolvedLocationText, setResolvedLocationText] = useState('');
-  const [locationMode, setLocationMode] = useState('current');
+  const [locationMode, setLocationMode] = useState('current'); // 'current' (GPS) or 'custom' (Search)
 
   // Autocomplete states & refs
   const [suggestions, setSuggestions] = useState([]);
@@ -305,7 +220,7 @@ const Explore = () => {
   const [activeInputId, setActiveInputId] = useState(null);
   const typingTimeoutRef = useRef(null);
 
-  const { location, loading: geoLoading, getLocation } = useGeolocation();
+  const { location, loading: geoLoading, error: geoError, getLocation } = useGeolocation();
 
   // Handle Autocomplete Input
   const handleInputChange = (val, inputId) => {
@@ -327,11 +242,7 @@ const Explore = () => {
 
     typingTimeoutRef.current = setTimeout(async () => {
       try {
-        const data = await placeService.getAutocompleteSuggestions(
-          val,
-          location?.lat,
-          location?.lng
-        );
+        const data = await placeService.getAutocompleteSuggestions(val, location?.lat, location?.lng);
         setSuggestions(data.suggestions || []);
       } catch (err) {
         console.error('Failed to fetch suggestions:', err);
@@ -372,17 +283,30 @@ const Explore = () => {
     };
   }, []);
 
+  // Step 1: Select Group Category (Friends / Couples / Family)
   const handleGroupSelect = (groupId) => {
     setGroupCategory(groupId);
-    setVibe(null);
+    setVibe(null); // Reset vibe when group changes
     setStep(2);
   };
 
+  // Step 2: Select Vibe / Sub-category
   const handleVibeSelect = (vibeId) => {
     setVibe(vibeId);
     setLocationMode('current');
     setStep(3);
   };
+
+  // Step 4: Automatically fetch places when Step 4 is reached
+  useEffect(() => {
+    if (step === 4 && locationMode === 'current') {
+      if (location.lat && location.lng) {
+        fetchPlaces(location.lat, location.lng);
+      } else if (!geoLoading) {
+        fetchPlaces(null, null);
+      }
+    }
+  }, [step, location.lat, location.lng, geoLoading, locationMode, distance, groupCategory, vibe]);
 
   // Core API call
   const fetchPlaces = async (lat, lng, searchQuery = '') => {
@@ -400,7 +324,7 @@ const Explore = () => {
         distance,
       });
       setPlaces(data.places || []);
-
+      
       if (data.resolvedLocation) {
         setResolvedLocationText(data.resolvedLocation.address);
       } else {
@@ -417,18 +341,6 @@ const Explore = () => {
       setLoading(false);
     }
   };
-
-  // Step 4: Automatically fetch places when Step 4 is reached
-  useEffect(() => {
-    if (step === 4 && locationMode === 'current') {
-      if (location.lat && location.lng) {
-        fetchPlaces(location.lat, location.lng);
-      } else if (!geoLoading) {
-        fetchPlaces(null, null);
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, location.lat, location.lng, geoLoading, locationMode, distance, groupCategory, vibe]);
 
   // Trigger search from Step 3
   const handleFindPlacesClick = async () => {
@@ -485,48 +397,39 @@ const Explore = () => {
   const currentFeaturedList = (selectedVibe && featuredVibePlaces[selectedVibe.id]) || [];
 
   return (
-    <div className="min-h-screen bg-canvas pt-24 pb-16 px-4 sm:px-6">
-      <div className="max-w-5xl mx-auto">
+    <div className="min-h-screen bg-canvas bg-grid pt-24 pb-12 px-4">
+      {/* Background Ambient Glows */}
+      <div className="fixed top-20 left-1/4 w-96 h-96 bg-sage-soft rounded-full blur-[120px] pointer-events-none" />
+      <div className="fixed top-40 right-1/4 w-96 h-96 bg-primary-soft rounded-full blur-[120px] pointer-events-none" />
+
+      <div className="max-w-4xl mx-auto relative z-10">
+
         {/* Page Header */}
         <div className="text-center mb-10 animate-fade-in">
-          <span className="badge-terracotta inline-flex items-center gap-1.5 mb-3">
-            <Compass size={12} strokeWidth={1.5} />
-            Field Guide · Place Explorer
-          </span>
-          <h1 className="font-serif font-semibold text-4xl sm:text-5xl text-ink mb-3 tracking-tight">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sage-soft border border-primary/30 text-primary text-sm font-medium mb-4">
+            <FiCompass size={14} />
+            Place Explorer & Recommendations
+          </div>
+          <h1 className="font-display font-extrabold text-4xl sm:text-5xl text-ink mb-3">
             Where are you heading?
           </h1>
-          <p className="text-ink-secondary text-base sm:text-lg max-w-xl mx-auto">
-            Pick who&apos;s coming and the mood you want — we&apos;ll pull up the right spots nearby.
+          <p className="text-muted text-lg">
+            Discover incredible spots curated for Friends, Couples, and Family.
           </p>
         </div>
 
         {/* Step Progress Tracker */}
         {step <= 3 && (
           <div className="flex items-center justify-center gap-3 mb-10 animate-fade-in">
-            {['Company', 'Vibe', 'Location'].map((label, i) => (
+            {['Group', 'Vibe', 'Location'].map((label, i) => (
               <div key={label} className="flex items-center gap-3">
-                <div className="flex flex-col items-center gap-1.5">
+                <div className="flex flex-col items-center gap-1">
                   <StepIndicator step={i + 1} currentStep={step} />
-                  <span
-                    className={`editorial-kicker ${
-                      i + 1 === step
-                        ? 'text-terracotta'
-                        : i + 1 < step
-                        ? 'text-olive'
-                        : 'text-ink-muted'
-                    }`}
-                  >
+                  <span className={`text-sm font-semibold ${i + 1 === step ? 'text-primary font-bold' : i + 1 < step ? 'text-muted ' : 'text-faint '}`}>
                     {label}
                   </span>
                 </div>
-                {i < 2 && (
-                  <div
-                    className={`w-12 sm:w-20 h-px ${
-                      i + 1 < step ? 'bg-olive' : 'bg-hairline-strong'
-                    } mb-5 transition-colors`}
-                  />
-                )}
+                {i < 2 && <div className={`w-12 sm:w-20 h-px ${i + 1 < step ? 'bg-primary' : 'bg-border '} mb-4 transition-colors`} />}
               </div>
             ))}
           </div>
@@ -534,34 +437,29 @@ const Explore = () => {
 
         {/* ── STEP 1: Choose Group Category ── */}
         {step === 1 && (
-          <div className="animate-fade-in">
-            <p className="text-center text-ink-secondary text-sm font-medium mb-6">
-              Who is this plan for?
+          <div className="animate-slide-up">
+            <p className="text-center text-ink text-base font-medium mb-6">
+              Who are you planning this outing for?
             </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-              {groupCategories.map((cat, idx) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 max-w-5xl mx-auto">
+              {groupCategories.map((cat) => (
                 <button
                   key={cat.id}
                   onClick={() => handleGroupSelect(cat.id)}
-                  className="editorial-card-hover p-6 text-left group cursor-pointer flex flex-col justify-between"
+                  className="glass-card p-6 text-center group cursor-pointer border border-border hover:border-primary/30 hover:shadow-card-hover transition-all duration-300 rounded-3xl"
                 >
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="w-10 h-10 rounded-md bg-terracotta-soft border border-terracotta-border flex items-center justify-center text-terracotta">
-                        <GroupIcon id={cat.id} />
-                      </div>
-                      <span className="editorial-kicker">0{idx + 1}</span>
-                    </div>
-                    <h3 className="font-serif font-semibold text-ink text-xl mb-1">{cat.label}</h3>
-                    <p className="text-olive text-xs font-medium uppercase tracking-wider mb-2">
-                      {cat.tagline}
-                    </p>
-                    <p className="text-ink-secondary text-xs leading-relaxed">{cat.desc}</p>
+                  <div className="text-5xl mb-4 group-hover:scale-110 transition-transform duration-200">
+                    {cat.emoji}
                   </div>
-                  <div className="mt-5 pt-3 border-t border-hairline flex items-center justify-between text-xs text-ink-muted group-hover:text-terracotta transition-colors">
-                    <span>Choose</span>
-                    <ArrowRight size={14} strokeWidth={1.5} />
-                  </div>
+                  <h3 className="font-display font-bold text-ink text-xl mb-1">
+                    {cat.label}
+                  </h3>
+                  <p className="text-primary text-xs font-semibold uppercase tracking-wider mb-2">
+                    {cat.tagline}
+                  </p>
+                  <p className="text-muted text-xs leading-relaxed">
+                    {cat.desc}
+                  </p>
                 </button>
               ))}
             </div>
@@ -570,55 +468,52 @@ const Explore = () => {
 
         {/* ── STEP 2: Choose Activity / Vibe Sub-Category ── */}
         {step === 2 && (
-          <div className="animate-fade-in max-w-3xl mx-auto">
-            <div className="flex items-center justify-between mb-6 pb-4 border-b border-hairline">
+          <div className="animate-slide-up max-w-3xl mx-auto">
+            <div className="flex items-center justify-between mb-6">
               <button
                 type="button"
                 onClick={() => setStep(1)}
-                className="btn-ghost px-2 py-1 text-xs"
+                className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink font-semibold transition-colors cursor-pointer"
               >
-                <ArrowLeft size={14} strokeWidth={1.5} /> Back to Groups
+                <FiArrowLeft size={14} /> Back to Groups
               </button>
-              <span className="badge-terracotta inline-flex items-center gap-1.5">
-                <GroupIcon id={selectedGroup?.id} size={12} />
-                {selectedGroup?.label}
-              </span>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary-soft border border-primary/30 text-primary text-xs font-bold">
+                <span>{selectedGroup?.emoji} {selectedGroup?.label}</span>
+              </div>
             </div>
 
-            <h2 className="text-center font-serif font-semibold text-2xl sm:text-3xl text-ink mb-2">
-              Pick a vibe or search anywhere
+            <h2 className="text-center font-display font-bold text-2xl sm:text-3xl text-ink mb-2">
+              Select a Vibe or Search Any Place for {selectedGroup?.label}
             </h2>
-            <p className="text-center text-ink-secondary text-sm mb-6">
-              Jump straight to a city or choose an activity type for {selectedGroup?.label.toLowerCase()}.
+            <p className="text-center text-muted text-sm mb-6">
+              Search a landmark directly or pick a specific activity category
             </p>
 
-            {/* Direct Place Search Bar */}
-            <div className="mb-6 relative z-30 editorial-card p-4 sm:p-5">
-              <label className="editorial-kicker mb-2.5 flex items-center gap-1.5 text-ink">
-                <Search size={13} strokeWidth={1.5} className="text-terracotta" />
-                <span>Search Any Landmark, Neighborhood, or City</span>
+            {/* Direct Place Search Bar outside sub-filters */}
+            <div className="mb-6 relative z-30 bg-surface-tint p-4 border border-border rounded-2xl shadow-md">
+              <label className="block text-ink text-xs font-bold uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                <FiSearch size={14} className="text-primary" />
+                <span>Search Any Specific Place, Landmark, or City (No Category Restrictions)</span>
               </label>
               <div className="relative">
                 <input
                   type="text"
-                  placeholder="Type a spot (e.g. Marine Drive, Koregaon Park, Indiranagar)..."
+                  placeholder="Type landmark or place (e.g. Marine Drive, Juhu Beach, Bandra Fort)..."
                   value={locationQuery}
                   onChange={(e) => handleInputChange(e.target.value, 'step2')}
                   onFocus={() => handleInputFocus('step2')}
                   onBlur={handleInputBlur}
-                  className="input-field"
+                  className="w-full bg-surface border border-border rounded-xl px-4 py-3 text-ink text-sm placeholder-slate-400 focus:outline-none focus:border-primary/30 transition-all shadow-xs"
                 />
                 {showSuggestions && activeInputId === 'step2' && (
-                  <div className="absolute z-50 left-0 right-0 mt-1.5 bg-surface border border-hairline-strong rounded-md shadow-editorial overflow-hidden max-h-60 overflow-y-auto divide-y divide-hairline">
+                  <div className="absolute z-50 left-0 right-0 mt-1.5 bg-surface border border-border rounded-xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto divide-y divide-slate-100">
                     {suggestionsLoading ? (
-                      <div className="p-3.5 text-sm text-ink-secondary text-center flex items-center justify-center gap-2">
-                        <RefreshCw size={14} className="animate-spin text-terracotta" />
+                      <div className="p-3.5 text-sm text-muted text-center flex items-center justify-center gap-2">
+                        <FiRefreshCw size={14} className="animate-spin text-primary" />
                         <span>Searching locations...</span>
                       </div>
                     ) : suggestions.length === 0 ? (
-                      <div className="p-3.5 text-sm text-ink-muted text-center">
-                        No matching locations found
-                      </div>
+                      <div className="p-3.5 text-sm text-muted text-center">No matching locations found</div>
                     ) : (
                       suggestions.map((s) => (
                         <button
@@ -629,12 +524,12 @@ const Explore = () => {
                             setVibe('all');
                             handleSelectSuggestion(s);
                           }}
-                          className="w-full text-left px-4 py-3 hover:bg-surface-hover transition-colors cursor-pointer block"
+                          className="w-full text-left px-4 py-3 hover:bg-surface-tint transition-colors cursor-pointer block"
                         >
-                          <div className="text-ink font-medium text-sm">
+                          <div className="text-ink font-semibold text-sm">
                             {s.name || s.formatted.split(',')[0]}
                           </div>
-                          <div className="text-ink-muted text-xs mt-0.5 truncate">
+                          <div className="text-muted text-xs mt-0.5 truncate">
                             {s.formatted}
                           </div>
                         </button>
@@ -645,52 +540,60 @@ const Explore = () => {
               </div>
             </div>
 
-            {/* Unfiltered option */}
-            <div className="mb-7">
+            {/* "Explore All Spots & Landmarks (No Filter)" Card */}
+            <div className="mb-6">
               <button
                 type="button"
                 onClick={() => {
                   setVibe('all');
                   setStep(3);
                 }}
-                className="w-full editorial-card-hover p-5 text-left group cursor-pointer border-olive-border bg-olive-soft flex items-center justify-between gap-4"
+                className="w-full glass-card p-5 text-left group cursor-pointer border-2 border-primary/30 hover:border-primary/30 bg-primary-soft hover:bg-primary-hover/15 hover:shadow-card-hover transition-all duration-300 rounded-2xl flex items-center justify-between"
               >
                 <div className="flex items-center gap-4">
-                  <div className="w-11 h-11 rounded-md bg-surface border border-olive-border flex items-center justify-center text-olive flex-shrink-0">
-                    <Compass size={20} strokeWidth={1.5} />
+                  <div className="text-4xl group-hover:scale-110 transition-transform duration-200">
+                    🧭
                   </div>
                   <div>
-                    <h4 className="font-serif font-semibold text-ink text-lg mb-0.5 flex items-center gap-2 flex-wrap">
-                      <span>Explore All Spots &amp; Landmarks</span>
-                      <span className="badge-olive">Unfiltered</span>
+                    <h4 className="font-display font-bold text-ink text-lg mb-1 flex items-center gap-2">
+                      <span>Explore All Spots & Landmarks in City</span>
+                      <span className="px-2 py-0.5 rounded-md bg-sage-soft text-primary text-[10px] font-extrabold uppercase tracking-wider">Unfiltered</span>
                     </h4>
-                    <p className="text-ink-secondary text-xs leading-relaxed">
-                      Pull up notable cafes, parks, malls, beaches &amp; landmarks without narrowing the category.
+                    <p className="text-muted text-xs font-medium leading-relaxed">
+                      Discover all top places, landmarks, beaches, parks, malls, cafes & viewpoints without activity restrictions
                     </p>
                   </div>
                 </div>
-                <ArrowRight size={18} strokeWidth={1.5} className="text-olive flex-shrink-0" />
+                <div className="text-primary group-hover:translate-x-1 transition-transform pl-4">
+                  <FiArrowRight size={20} />
+                </div>
               </button>
             </div>
 
-            <span className="editorial-kicker block mb-3.5">Or Pick a Category</span>
+            <p className="text-xs font-bold uppercase tracking-wider text-muted mb-4 pl-1">
+              OR Filter By Specific Category:
+            </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
               {currentVibeList.map((v) => (
                 <button
                   key={v.id}
                   onClick={() => handleVibeSelect(v.id)}
-                  className="editorial-card-hover p-5 text-left group cursor-pointer flex flex-col justify-between"
+                  className="glass-card p-5 text-left group cursor-pointer border border-border hover:border-primary/30 hover:shadow-card-hover transition-all duration-300 rounded-2xl flex flex-col justify-between"
                 >
                   <div>
-                    <div className="w-9 h-9 rounded-md bg-surface-alt border border-hairline flex items-center justify-center text-terracotta mb-3.5">
-                      <VibeIcon id={v.id} />
+                    <div className="text-3xl mb-3 group-hover:scale-110 transition-transform duration-200">
+                      {v.emoji}
                     </div>
-                    <h4 className="font-serif font-semibold text-ink text-base mb-1">{v.label}</h4>
-                    <p className="text-ink-secondary text-xs leading-relaxed">{v.desc}</p>
+                    <h4 className="font-display font-bold text-ink text-base mb-1">
+                      {v.label}
+                    </h4>
+                    <p className="text-muted text-xs leading-relaxed">
+                      {v.desc}
+                    </p>
                   </div>
-                  <div className="mt-4 flex justify-end text-ink-muted group-hover:text-terracotta transition-colors">
-                    <ArrowRight size={15} strokeWidth={1.5} />
+                  <div className="mt-4 flex justify-end text-primary group-hover:translate-x-1 transition-transform">
+                    <FiArrowRight size={16} />
                   </div>
                 </button>
               ))}
@@ -698,40 +601,39 @@ const Explore = () => {
           </div>
         )}
 
-        {/* ── STEP 3: Location Selection ── */}
+        {/* ── STEP 3: Location Selection (2 Main Options) ── */}
         {step === 3 && (
-          <div className="animate-fade-in text-center max-w-2xl mx-auto editorial-card p-6 sm:p-8">
-            <div className="flex items-center justify-between gap-2 mb-6 pb-4 border-b border-hairline flex-wrap">
+          <div className="animate-slide-up text-center max-w-2xl mx-auto glass-card p-8 border border-border rounded-3xl shadow-xl">
+            <div className="flex items-center justify-between mb-6">
               <button
                 type="button"
                 onClick={() => setStep(2)}
-                className="btn-ghost px-2 py-1 text-xs"
+                className="inline-flex items-center gap-1.5 text-xs text-muted hover:text-ink font-semibold transition-colors cursor-pointer"
               >
-                <ArrowLeft size={14} strokeWidth={1.5} /> Back to Vibes
+                <FiArrowLeft size={14} /> Back to Vibes
               </button>
-              <div className="inline-flex items-center gap-2 badge-neutral">
-                <span>{selectedGroup?.label}</span>
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-tint border border-border text-xs font-bold">
+                <span>{selectedGroup?.emoji} {selectedGroup?.label}</span>
                 <span>·</span>
-                <span>{selectedVibe?.label || 'All Spots'}</span>
+                <span>{selectedVibe?.emoji} {selectedVibe?.label}</span>
               </div>
             </div>
 
-            <h3 className="font-serif font-semibold text-2xl sm:text-3xl text-ink mb-2">
+            <h3 className="font-display font-extrabold text-2xl text-ink mb-2">
               Where should we look?
             </h3>
-            <p className="text-ink-secondary text-sm mb-6">
-              Search around your current GPS location or enter a city.
+            <p className="text-muted text-sm mb-6">
+              Choose how you want to discover spots for your outing
             </p>
 
-            {/* Featured / Famous Spots Quick Selector */}
+            {/* Featured / Famous Spots in India Quick Selector */}
             {currentFeaturedList.length > 0 && (
-              <div className="mb-6 text-left editorial-card-alt p-4">
+              <div className="mb-6 text-left animate-slide-up bg-surface-tint p-4 border border-border rounded-2xl">
                 <div className="flex items-center justify-between mb-3">
-                  <span className="editorial-kicker text-ink flex items-center gap-1.5">
-                    <Sparkles size={12} strokeWidth={1.5} className="text-terracotta" />
-                    Notable Spots
+                  <span className="text-xs font-bold uppercase tracking-wider text-ink flex items-center gap-1.5">
+                    <span>🌟 Featured Iconic Spots in India</span>
                   </span>
-                  <span className="text-[11px] text-olive font-medium">One-tap search</span>
+                  <span className="text-[11px] text-primary font-bold">1-Click Instant Search</span>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {currentFeaturedList.map((spot) => (
@@ -739,10 +641,11 @@ const Explore = () => {
                       key={spot.name}
                       type="button"
                       onClick={() => handleFeaturedSpotClick(spot)}
-                      className="px-3 py-1.5 rounded-sm bg-surface border border-hairline text-ink text-xs font-medium hover:border-terracotta hover:text-terracotta transition-colors cursor-pointer flex items-center gap-1.5"
+                      className="px-3.5 py-2 rounded-xl bg-surface border border-border text-ink text-xs font-bold hover:border-primary/30 hover:bg-primary-soft transition-all cursor-pointer shadow-sm flex items-center gap-1.5"
                     >
+                      <span>{spot.emoji}</span>
                       <span>{spot.name}</span>
-                      <span className="text-ink-muted text-[11px]">({spot.city})</span>
+                      <span className="text-muted text-[10px] font-semibold">({spot.city})</span>
                     </button>
                   ))}
                 </div>
@@ -751,76 +654,54 @@ const Explore = () => {
 
             {/* 2 Main Location Options Toggle (Only when vibe is 'all') */}
             {vibe === 'all' ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-7">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
                 <button
                   type="button"
                   onClick={() => setLocationMode('current')}
-                  className={`p-5 rounded-md text-left border transition-colors cursor-pointer flex flex-col justify-between ${
-                    locationMode === 'current'
-                      ? 'bg-terracotta-soft border-terracotta text-ink'
-                      : 'bg-surface-alt border-hairline text-ink-secondary hover:bg-surface'
-                  }`}
+                  className={`p-5 rounded-2xl text-left border transition-all duration-300 cursor-pointer flex flex-col justify-between
+                    ${locationMode === 'current'
+                      ? 'bg-primary-soft  border-2 border-primary/30 shadow-card'
+                      : 'bg-surface-tint  border border-border  text-ink  hover:bg-border '}`}
                 >
                   <div>
-                    <Navigation
-                      size={20}
-                      strokeWidth={1.5}
-                      className={`mb-2.5 ${
-                        locationMode === 'current' ? 'text-terracotta' : 'text-ink-muted'
-                      }`}
-                    />
-                    <h4 className="font-serif font-semibold text-ink text-base mb-1">
-                      Near Me Right Now
+                    <div className="text-3xl mb-2">📍</div>
+                    <h4 className="font-display font-bold text-ink text-base mb-1">
+                      Suggest Nearby Places
                     </h4>
-                    <p className="text-ink-secondary text-xs leading-relaxed">
-                      Use browser GPS coordinates to find spots around where you are.
+                    <p className="text-muted text-xs font-medium leading-relaxed">
+                      Uses your browser's live GPS coordinates to find places near your current position.
                     </p>
                   </div>
-                  {locationMode === 'current' && (
-                    <span className="text-terracotta font-medium text-xs mt-3 inline-flex items-center gap-1">
-                      <Check size={12} strokeWidth={2} /> Selected
-                    </span>
-                  )}
+                  {locationMode === 'current' && <span className="text-primary font-bold text-xs mt-3 block">✓ Selected</span>}
                 </button>
 
                 <button
                   type="button"
                   onClick={() => setLocationMode('custom')}
-                  className={`p-5 rounded-md text-left border transition-colors cursor-pointer flex flex-col justify-between ${
-                    locationMode === 'custom'
-                      ? 'bg-terracotta-soft border-terracotta text-ink'
-                      : 'bg-surface-alt border-hairline text-ink-secondary hover:bg-surface'
-                  }`}
+                  className={`p-5 rounded-2xl text-left border transition-all duration-300 cursor-pointer flex flex-col justify-between
+                    ${locationMode === 'custom'
+                      ? 'bg-primary-soft  border-2 border-primary/30 shadow-card'
+                      : 'bg-surface-tint  border border-border  text-ink  hover:bg-border '}`}
                 >
                   <div>
-                    <Search
-                      size={20}
-                      strokeWidth={1.5}
-                      className={`mb-2.5 ${
-                        locationMode === 'custom' ? 'text-terracotta' : 'text-ink-muted'
-                      }`}
-                    />
-                    <h4 className="font-serif font-semibold text-ink text-base mb-1">
-                      Search Another Area
+                    <div className="text-3xl mb-2">🔍</div>
+                    <h4 className="font-display font-bold text-ink text-base mb-1">
+                      Search Specific Place or City
                     </h4>
-                    <p className="text-ink-secondary text-xs leading-relaxed">
-                      Type a city, neighborhood, or landmark anywhere you plan to visit.
+                    <p className="text-muted text-xs font-medium leading-relaxed">
+                      Type any city, area, or landmark (e.g. Goa, Mumbai, Paris, Juhu Beach).
                     </p>
                   </div>
-                  {locationMode === 'custom' && (
-                    <span className="text-terracotta font-medium text-xs mt-3 inline-flex items-center gap-1">
-                      <Check size={12} strokeWidth={2} /> Selected
-                    </span>
-                  )}
+                  {locationMode === 'custom' && <span className="text-primary font-bold text-xs mt-3 block">✓ Selected</span>}
                 </button>
               </div>
             ) : null}
 
             {/* Config Option A: GPS Search Radius */}
             {locationMode === 'current' && (
-              <div className="text-left mb-7">
-                <label className="editorial-kicker block mb-3 text-center">
-                  How Far Should We Look?
+              <div className="text-left mb-8 animate-slide-up">
+                <label className="block text-ink text-xs font-bold uppercase tracking-wider mb-3 text-center">
+                  Select Search Radius
                 </label>
                 <div className="grid grid-cols-3 gap-3">
                   {distances.map((d) => {
@@ -830,27 +711,14 @@ const Explore = () => {
                         key={d.id}
                         type="button"
                         onClick={() => setDistance(d.id)}
-                        className={`p-4 text-center cursor-pointer border transition-colors rounded-md ${
-                          isSelected
-                            ? 'bg-terracotta-soft border-terracotta text-ink'
-                            : 'bg-surface-alt border-hairline text-ink-secondary hover:bg-surface'
-                        }`}
+                        className={`p-4 text-center cursor-pointer border transition-all duration-300 rounded-2xl
+                          ${isSelected
+                            ? 'bg-primary-soft  border-2 border-primary/30 shadow-card text-ink '
+                            : 'bg-surface-tint  border border-border  text-ink  hover:bg-border '}`}
                       >
-                        <div
-                          className={`mx-auto mb-1.5 flex justify-center ${
-                            isSelected ? 'text-terracotta' : 'text-ink-muted'
-                          }`}
-                        >
-                          {d.kind === 'walk' ? (
-                            <Footprints size={18} strokeWidth={1.5} />
-                          ) : d.kind === 'bike' ? (
-                            <Bike size={18} strokeWidth={1.5} />
-                          ) : (
-                            <Car size={18} strokeWidth={1.5} />
-                          )}
-                        </div>
-                        <p className="font-serif font-semibold text-ink text-sm">{d.label}</p>
-                        <p className="text-ink-muted text-[11px]">{d.desc}</p>
+                        <div className="text-2xl mb-1">{d.emoji}</div>
+                        <p className="font-display font-bold text-ink text-sm">{d.label}</p>
+                        <p className="text-muted text-[11px] font-medium">{d.desc}</p>
                       </button>
                     );
                   })}
@@ -860,31 +728,29 @@ const Explore = () => {
 
             {/* Config Option B: Area/City Autocomplete Input */}
             {locationMode === 'custom' && (
-              <div className="mb-7 text-left">
-                <label className="editorial-kicker block mb-2">
-                  Type Place, Area, or City
+              <div className="mb-8 text-left animate-slide-up">
+                <label className="block text-ink text-xs font-bold uppercase tracking-wider mb-2 pl-1">
+                  Type Specific Place, Area, or City
                 </label>
                 <div className="relative z-30">
                   <input
                     type="text"
-                    placeholder="e.g. Goa, Bandra, Juhu Beach, Indiranagar"
+                    placeholder="e.g. Goa, Mumbai, Juhu Beach, Paris"
                     value={locationQuery}
                     onChange={(e) => handleInputChange(e.target.value, 'step3')}
                     onFocus={() => handleInputFocus('step3')}
                     onBlur={handleInputBlur}
-                    className="input-field"
+                    className="w-full bg-surface border border-border rounded-xl px-4 py-3 text-ink text-base placeholder-slate-400 focus:outline-none focus:border-primary/30 focus:bg-surface transition-all shadow-sm"
                   />
                   {showSuggestions && activeInputId === 'step3' && (
-                    <div className="absolute z-50 left-0 right-0 mt-1.5 bg-surface border border-hairline-strong rounded-md shadow-editorial overflow-hidden max-h-60 overflow-y-auto divide-y divide-hairline">
+                    <div className="absolute z-50 left-0 right-0 mt-1.5 bg-surface border border-border rounded-xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto divide-y divide-slate-100">
                       {suggestionsLoading ? (
-                        <div className="p-3.5 text-sm text-ink-secondary text-center flex items-center justify-center gap-2">
-                          <RefreshCw size={14} className="animate-spin text-terracotta" />
+                        <div className="p-3.5 text-sm text-muted text-center flex items-center justify-center gap-2">
+                          <FiRefreshCw size={14} className="animate-spin text-primary" />
                           <span>Searching locations...</span>
                         </div>
                       ) : suggestions.length === 0 ? (
-                        <div className="p-3.5 text-sm text-ink-muted text-center">
-                          No matching locations found
-                        </div>
+                        <div className="p-3.5 text-sm text-muted text-center">No matching locations found</div>
                       ) : (
                         suggestions.map((s) => (
                           <button
@@ -894,12 +760,12 @@ const Explore = () => {
                               e.preventDefault();
                               handleSelectSuggestion(s);
                             }}
-                            className="w-full text-left px-4 py-3 hover:bg-surface-hover transition-colors cursor-pointer block"
+                            className="w-full text-left px-4 py-3 hover:bg-surface-tint transition-colors cursor-pointer block"
                           >
-                            <div className="text-ink font-medium text-sm">
+                            <div className="text-ink font-semibold text-sm">
                               {s.name || s.formatted.split(',')[0]}
                             </div>
-                            <div className="text-ink-muted text-xs mt-0.5 truncate">
+                            <div className="text-muted text-xs mt-0.5 truncate">
                               {s.formatted}
                             </div>
                           </button>
@@ -916,10 +782,10 @@ const Explore = () => {
               type="button"
               onClick={handleFindPlacesClick}
               disabled={locationMode === 'custom' && !locationQuery.trim()}
-              className="btn-primary w-full py-3.5 text-sm"
+              className="w-full btn-primary py-3.5 rounded-xl text-base font-bold shadow-card transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
-              <span>Find Spots for {selectedGroup?.label}</span>
-              <ArrowRight size={16} strokeWidth={1.5} />
+              <span>Explore Spots for {selectedGroup?.label}</span>
+              <FiArrowRight size={18} />
             </button>
           </div>
         )}
@@ -928,47 +794,52 @@ const Explore = () => {
         {step === 4 && (
           <div className="animate-fade-in">
             {/* Filter Summary Header */}
-            <div className="editorial-card relative z-30 p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6">
-              <div className="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-ink-secondary">
-                <span className="badge-neutral">{selectedGroup?.label}</span>
-                {selectedVibe && <span className="badge-neutral">{selectedVibe.label}</span>}
+            <div className="glass-card relative z-30 p-4 flex flex-col md:flex-row items-center justify-between gap-4 mb-6 animate-slide-up border border-border rounded-2xl shadow-md">
+              <div className="flex flex-wrap items-center gap-3 text-sm sm:text-base text-ink">
+                <span>{selectedGroup?.emoji} <span className="text-ink font-bold">{selectedGroup?.label}</span></span>
+                <span className="text-faint">·</span>
+                <span>{selectedVibe?.emoji} <span className="text-ink font-bold">{selectedVibe?.label}</span></span>
                 {locationMode === 'current' && selectedDist && (
-                  <span className="badge-neutral">{selectedDist.desc}</span>
+                  <>
+                    <span className="text-faint">·</span>
+                    <span>{selectedDist?.emoji} <span className="text-ink font-bold">{selectedDist?.label}</span></span>
+                  </>
                 )}
                 {resolvedLocationText && (
-                  <span className="badge-terracotta inline-flex items-center gap-1 max-w-[220px] truncate">
-                    <MapPin size={11} strokeWidth={1.5} className="flex-shrink-0" />
-                    <span className="truncate">{resolvedLocationText}</span>
-                  </span>
+                  <>
+                    <span className="text-faint">·</span>
+                    <span className="text-ink font-bold truncate max-w-[200px]">📍 {resolvedLocationText}</span>
+                  </>
                 )}
                 {places.length > 0 && (
-                  <span className="badge-olive">{places.length} spots found</span>
+                  <>
+                    <span className="text-faint">·</span>
+                    <span className="text-primary font-bold">{places.length} places found</span>
+                  </>
                 )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-                <form onSubmit={handleSearchSubmit} className="flex gap-2 flex-1 md:flex-initial">
-                  <div className="relative flex-1 md:w-52">
+              <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+                <form onSubmit={handleSearchSubmit} className="flex gap-2 w-full md:w-auto">
+                  <div className="relative flex-1 md:w-48">
                     <input
                       type="text"
-                      placeholder="Try another neighborhood..."
+                      placeholder="Search new location..."
                       value={locationQuery}
                       onChange={(e) => handleInputChange(e.target.value, 'step4')}
                       onFocus={() => handleInputFocus('step4')}
                       onBlur={handleInputBlur}
-                      className="input-field py-2 text-xs"
+                      className="w-full bg-surface border border-border rounded-xl px-3 py-1.5 text-ink text-sm placeholder-slate-400 focus:outline-none focus:border-primary/30 transition-all"
                     />
                     {showSuggestions && activeInputId === 'step4' && (
-                      <div className="absolute z-50 left-0 right-0 mt-1.5 bg-surface border border-hairline-strong rounded-md shadow-editorial overflow-hidden max-h-60 overflow-y-auto divide-y divide-hairline md:w-64 md:left-auto md:right-0">
+                      <div className="absolute z-50 left-0 right-0 mt-1.5 bg-surface border border-border rounded-xl shadow-2xl overflow-hidden max-h-60 overflow-y-auto divide-y divide-slate-100 md:w-64 md:left-auto md:right-0">
                         {suggestionsLoading ? (
-                          <div className="p-3 text-xs text-ink-secondary text-center flex items-center justify-center gap-2">
-                            <RefreshCw size={12} className="animate-spin text-terracotta" />
-                            <span>Searching...</span>
+                          <div className="p-3 text-xs text-muted text-center flex items-center justify-center gap-2">
+                            <FiRefreshCw size={12} className="animate-spin text-primary" />
+                            <span>Searching locations...</span>
                           </div>
                         ) : suggestions.length === 0 ? (
-                          <div className="p-3 text-xs text-ink-muted text-center">
-                            No locations found
-                          </div>
+                          <div className="p-3 text-xs text-muted text-center">No locations found</div>
                         ) : (
                           suggestions.map((s) => (
                             <button
@@ -978,12 +849,12 @@ const Explore = () => {
                                 e.preventDefault();
                                 handleSelectSuggestion(s);
                               }}
-                              className="w-full text-left px-3 py-2 hover:bg-surface-hover transition-colors cursor-pointer block"
+                              className="w-full text-left px-3 py-2 hover:bg-surface-tint transition-colors cursor-pointer block"
                             >
-                              <div className="text-ink font-medium text-xs truncate">
+                              <div className="text-ink font-semibold text-xs truncate">
                                 {s.name || s.formatted.split(',')[0]}
                               </div>
-                              <div className="text-ink-muted text-[10px] mt-0.5 truncate">
+                              <div className="text-muted text-[10px] mt-0.5 truncate">
                                 {s.formatted}
                               </div>
                             </button>
@@ -995,53 +866,52 @@ const Explore = () => {
                   <button
                     type="submit"
                     disabled={!locationQuery.trim()}
-                    className="btn-primary px-3 py-2 text-xs"
+                    className="bg-primary-soft border border-primary/30 hover:bg-primary-hover/35 text-primary font-bold px-3 py-1.5 rounded-xl text-sm transition-colors cursor-pointer"
                   >
                     Go
                   </button>
                 </form>
-                <button onClick={handleReset} className="btn-ghost text-xs px-3 py-2">
-                  <RefreshCw size={12} strokeWidth={1.5} />
-                  Start Over
+                <button onClick={handleReset} className="btn-ghost text-sm flex items-center gap-1.5 !px-3 !py-2 font-bold cursor-pointer">
+                  <FiRefreshCw size={12} />
+                  Start over
                 </button>
               </div>
             </div>
 
+            {/* Empty state placeholder if no places found and not loading */}
             {!loading && places.length === 0 && !error && (
-              <div className="editorial-card p-8 text-center">
-                <p className="text-sm text-ink-secondary">No places loaded yet.</p>
+              <div className="glass-card p-8 text-center animate-slide-up">
+                <p className="text-base text-muted">No places loaded yet.</p>
               </div>
             )}
 
             {/* Loading skeletons */}
             {loading && (
               <div>
-                <p className="text-center text-ink-secondary text-sm mb-6 font-medium">
-                  Scouting spots for {selectedGroup?.label}...
+                <p className="text-center text-muted text-base mb-6 animate-pulse font-semibold">
+                  📡 Finding curated spots for {selectedGroup?.label}...
                 </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {[...Array(6)].map((_, i) => (
-                    <PlaceSkeleton key={i} />
-                  ))}
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {[...Array(6)].map((_, i) => <PlaceSkeleton key={i} />)}
                 </div>
               </div>
             )}
 
             {/* Error state */}
             {error && (
-              <div className="editorial-card p-8 text-center max-w-md mx-auto">
-                <AlertCircle className="text-terracotta mx-auto mb-3" size={28} strokeWidth={1.5} />
-                <p className="text-sm text-ink-secondary mb-5">{error}</p>
-                <button onClick={handleFindPlacesClick} className="btn-secondary text-xs mx-auto">
-                  <RefreshCw size={13} strokeWidth={1.5} />
-                  Try Again
+              <div className="glass-card p-8 text-center animate-slide-up border border-border">
+                <FiAlertCircle className="text-primary mx-auto mb-3" size={32} />
+                <p className="text-base text-ink mb-4">{error}</p>
+                <button onClick={handleFindPlacesClick} className="btn-secondary flex items-center gap-2 mx-auto text-sm font-bold">
+                  <FiRefreshCw size={16} />
+                  Try again
                 </button>
               </div>
             )}
 
             {/* Places grid */}
             {!loading && places.length > 0 && (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {places.map((place) => (
                   <PlaceCard key={place.osmId} place={place} />
                 ))}

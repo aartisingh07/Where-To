@@ -1,58 +1,64 @@
-import { Users, MessageSquare } from 'lucide-react';
+import { FiUsers } from 'react-icons/fi';
 
-const ChatLounge = ({ onlineUsers = [] }) => {
+const ChatLounge = ({ socket, roomId, isHost, onlineUsers = [] }) => {
   return (
-    <div className="flex-1 flex flex-col p-6 md:p-8 overflow-y-auto max-w-4xl mx-auto w-full justify-center items-center animate-fade-in">
-      <div className="text-center mb-8 max-w-md">
-        <div className="w-11 h-11 rounded-md bg-terracotta-soft border border-terracotta-border flex items-center justify-center text-terracotta mx-auto mb-4">
-          <MessageSquare size={20} strokeWidth={1.5} />
-        </div>
-        <span className="editorial-kicker block mb-1.5">Open Lounge</span>
-        <h2 className="font-serif font-semibold text-2xl sm:text-3xl text-ink mb-2">
-          Just Catching Up
+    <div className="flex-1 flex flex-col p-6 overflow-y-auto max-w-5xl mx-auto w-full justify-center items-center relative min-h-[500px]">
+      
+      {/* Background ambient glowing circles */}
+      <div className="absolute inset-0 pointer-events-none overflow-hidden">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] h-[350px] bg-primary-soft rounded-full blur-[100px] animate-pulse" />
+        <div className="absolute top-1/3 left-1/3 w-[250px] h-[250px] bg-primary-soft rounded-full blur-[80px] animate-bounce-slow" />
+      </div>
+
+      <div className="text-center mb-8 relative z-10">
+        <h2 className="font-display font-bold text-2xl text-ink mb-2 flex items-center justify-center gap-2">
+          <span>💬</span> Just Chat
         </h2>
-        <p className="text-ink-secondary text-sm leading-relaxed">
-          No agenda, no countdown. Keep the chat panel open and figure out the night as you go.
+        <p className="text-faint text-sm max-w-md mx-auto">
+          Hang out with the squad, chat, and chill.
         </p>
       </div>
 
-      {/* Squad Presence Panel */}
-      <div className="editorial-card p-6 w-full max-w-sm flex flex-col justify-between">
-        <div>
-          <div className="flex items-center justify-between mb-4 pb-3 border-b border-hairline">
-            <h3 className="font-serif font-semibold text-ink text-base flex items-center gap-2">
-              <Users size={16} strokeWidth={1.5} className="text-terracotta" />
-              <span>In the Room</span>
+      {/* Main Content Area */}
+      <div className="flex justify-center w-full relative z-10">
+        
+        {/* Presence / Online Members Panel */}
+        <div className="glass-card p-6 border-border w-full max-w-xs h-[320px] flex flex-col justify-between">
+          <div>
+            <h3 className="font-display font-bold text-ink text-sm flex items-center gap-2 mb-4">
+              <FiUsers size={16} className="text-primary" />
+              <span>Squad Presence</span>
             </h3>
-            <span className="badge-olive">{onlineUsers.length} active</span>
+            
+            <div className="space-y-3 overflow-y-auto max-h-[190px] pr-1">
+              {onlineUsers.length === 0 ? (
+                <p className="text-faint text-xs italic">Waiting for others to join...</p>
+              ) : (
+                onlineUsers.map((user) => (
+                  <div key={user.socketId || user.userId} className="flex items-center gap-2.5 bg-surface-raised border border-border p-2 rounded-xl">
+                    <div className="relative flex-shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary-soft to-primary-soft flex items-center justify-center text-xs font-bold text-ink uppercase">
+                        {user.username[0]}
+                      </div>
+                      <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-primary border-2 border-dark-900 rounded-full" />
+                    </div>
+                    <span className="text-ink text-xs font-medium truncate">{user.username}</span>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
 
-          <div className="space-y-2 overflow-y-auto max-h-[220px] pr-1">
-            {onlineUsers.length === 0 ? (
-              <p className="text-ink-muted text-xs italic py-6 text-center">
-                Waiting for the rest of the squad...
-              </p>
-            ) : (
-              onlineUsers.map((member) => (
-                <div
-                  key={member.socketId || member.userId}
-                  className="editorial-card-alt flex items-center justify-between gap-2.5 p-2.5"
-                >
-                  <div className="flex items-center gap-2.5 min-w-0">
-                    <div className="w-8 h-8 rounded-full bg-olive-soft border border-olive-border flex items-center justify-center text-xs font-serif font-semibold text-olive uppercase flex-shrink-0">
-                      {member.username?.[0]}
-                    </div>
-                    <span className="text-ink text-xs font-medium truncate">{member.username}</span>
-                  </div>
-                  <span className="w-2 h-2 bg-olive rounded-full flex-shrink-0" title="Online" />
-                </div>
-              ))
-            )}
+          <div className="pt-4 border-t border-border text-[10px] text-faint flex items-center justify-between">
+            <span>Online: {onlineUsers.length}</span>
+            <span className="w-2 h-2 bg-primary rounded-full animate-ping" />
           </div>
         </div>
+        
       </div>
     </div>
   );
 };
 
 export default ChatLounge;
+

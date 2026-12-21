@@ -1,7 +1,7 @@
-import { useState, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { FaGoogle, FaGithub } from 'react-icons/fa';
-import { User, Mail, Lock, Check, Send, X } from 'lucide-react';
+import { FiUser, FiMail, FiLock, FiArrowRight, FiCheck, FiSend, FiX } from 'react-icons/fi';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/authService';
 import { toast } from 'react-toastify';
@@ -10,19 +10,22 @@ import Logo from '../components/layout/Logo';
 const Register = () => {
   const navigate = useNavigate();
   const { register } = useAuth();
-
+  
+  // Registration form state
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // OTP Verification overlay state
   const [showOtpModal, setShowOtpModal] = useState(false);
   const [otpCode, setOtpCode] = useState(['', '', '', '', '', '']);
   const [verifying, setVerifying] = useState(false);
-  const [devOtp, setDevOtp] = useState('');
+  const [devOtp, setDevOtp] = useState(''); // Stores code if returned in dev response
   const otpInputs = useRef([]);
 
+  // Validations & OTP Dispatch
   const handleSendCode = async (e) => {
     e.preventDefault();
 
@@ -31,12 +34,14 @@ const Register = () => {
       return;
     }
 
+    // Instagram format username validator
     const usernameRegex = /^[a-zA-Z0-9_](?:[a-zA-Z0-9_.]*[a-zA-Z0-9_])?$/;
     if (!usernameRegex.test(username.trim()) || username.includes('..')) {
       toast.error('Username can only contain alphanumeric characters, underscores, and single periods, and cannot start or end with a period');
       return;
     }
 
+    // Enforce Google email domain
     if (!email.toLowerCase().endsWith('@gmail.com')) {
       toast.error('Only valid Google emails (@gmail.com) are allowed');
       return;
@@ -56,9 +61,11 @@ const Register = () => {
     try {
       const data = await authService.sendOTP(email);
       toast.success(data.message || 'Verification code sent!');
-
+      
+      // Store development verification code if returned in payload (no SMTP configured local dev)
       if (data.code) {
         setDevOtp(data.code);
+        // Pre-fill otp inputs to make local verification frictionless!
         const digits = data.code.split('');
         const newOtp = [...otpCode];
         digits.forEach((d, i) => { newOtp[i] = d; });
@@ -67,9 +74,8 @@ const Register = () => {
         setDevOtp('');
         setOtpCode(['', '', '', '', '', '']);
       }
-
+      
       setShowOtpModal(true);
-      setTimeout(() => otpInputs.current[0]?.focus(), 100);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to send verification email');
     } finally {
@@ -77,6 +83,7 @@ const Register = () => {
     }
   };
 
+  // OTP inputs handler
   const handleOtpChange = (index, value) => {
     const v = value.replace(/[^0-9]/g, '');
     if (!v && !otpCode[index]) return;
@@ -85,6 +92,7 @@ const Register = () => {
     newOtp[index] = v.slice(-1);
     setOtpCode(newOtp);
 
+    // Auto-advance cursor
     if (v && index < 5) otpInputs.current[index + 1]?.focus();
   };
 
@@ -109,6 +117,7 @@ const Register = () => {
     otpInputs.current[Math.min(pasted.length, 5)]?.focus();
   };
 
+  // Submit complete signup registration
   const handleVerifyAndSignup = async (e) => {
     e.preventDefault();
     const fullCode = otpCode.join('');
@@ -125,7 +134,7 @@ const Register = () => {
         password,
         code: fullCode,
       });
-      toast.success('Account created! Welcome to Where To?');
+      toast.success('Account created successfully! Welcome onboard 🚀');
       setShowOtpModal(false);
       navigate('/', { replace: true });
     } catch (err) {
@@ -146,152 +155,159 @@ const Register = () => {
         digits.forEach((d, i) => { newOtp[i] = d; });
         setOtpCode(newOtp);
       }
-    } catch {
+    } catch (err) {
       toast.error('Failed to resend code');
     }
   };
 
   return (
-    <div className="min-h-screen bg-canvas flex items-center justify-center px-4 pt-20 pb-12 text-left">
-      <div className="w-full max-w-md animate-slide-up">
+    <div className="min-h-screen bg-canvas bg-grid flex items-center justify-center px-4 pt-16 pb-8 text-left">
+      {/* Background glows */}
+      <div className="absolute top-1/4 right-1/4 w-96 h-96 bg-primary-soft rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute bottom-1/4 left-1/4 w-96 h-96 bg-primary-soft rounded-full blur-[120px] pointer-events-none" />
+
+      <div className="w-full max-w-md relative z-10 animate-slide-up">
         {/* Header */}
         <div className="text-center mb-8">
-          <Link to="/" className="inline-flex items-center gap-2 mb-5">
-            <Logo className="w-8 h-8" />
-            <span className="font-serif font-semibold text-2xl text-ink">Where To?</span>
+          <Link to="/" className="inline-flex items-center gap-2 mb-4">
+            <Logo className="w-10 h-10 hover:rotate-12 hover:scale-110" />
+            <span className="font-display font-bold text-2xl text-gradient">Where To?</span>
           </Link>
-          <p className="editorial-kicker mb-2">New Account</p>
-          <h1 className="font-serif font-semibold text-3xl text-ink mb-2">Join your friends</h1>
-          <p className="text-ink-secondary text-sm">Host rooms, vote on spots, and save your favorites.</p>
+          <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink mb-2">Create account</h1>
+          <p className="text-faint text-sm">Join the collaborative squad hubs</p>
         </div>
 
-        {/* Form Card */}
-        <div className="editorial-card p-6 sm:p-8 space-y-6">
+        {/* Card */}
+        <div className="glass-card p-6 sm:p-8 space-y-6">
           <form onSubmit={handleSendCode} className="space-y-4">
+            {/* Username Input */}
             <div>
-              <label htmlFor="reg-username" className="block editorial-kicker mb-1.5">
+              <label className="block text-[10px] font-semibold text-muted mb-1.5 uppercase tracking-wider">
                 Username
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-ink-muted">
-                  <User size={16} strokeWidth={1.5} />
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-faint">
+                  <FiUser size={16} />
                 </div>
                 <input
-                  id="reg-username"
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="your.handle"
-                  className="input-field !pl-10 text-sm"
+                  placeholder="e.g. yourname"
+                  className="input-field pl-10 pr-4 py-3 text-sm"
                   required
                 />
               </div>
             </div>
 
+            {/* Email Input */}
             <div>
-              <label htmlFor="reg-email" className="block editorial-kicker mb-1.5">
-                Gmail Address
+              <label className="block text-[10px] font-semibold text-muted mb-1.5 uppercase tracking-wider">
+                Google Email Address
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-ink-muted">
-                  <Mail size={16} strokeWidth={1.5} />
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-faint">
+                  <FiMail size={16} />
                 </div>
                 <input
-                  id="reg-email"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="name@gmail.com"
-                  className="input-field !pl-10 text-sm"
+                  className="input-field pl-10 pr-4 py-3 text-sm"
                   required
                 />
               </div>
             </div>
 
+            {/* Password Input */}
             <div>
-              <label htmlFor="reg-password" className="block editorial-kicker mb-1.5">
+              <label className="block text-[10px] font-semibold text-muted mb-1.5 uppercase tracking-wider">
                 Password
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-ink-muted">
-                  <Lock size={16} strokeWidth={1.5} />
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-faint">
+                  <FiLock size={16} />
                 </div>
                 <input
-                  id="reg-password"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Min. 6 characters"
-                  className="input-field !pl-10 text-sm"
+                  placeholder="•••••••• (min 6 chars)"
+                  className="input-field pl-10 pr-4 py-3 text-sm"
                   required
                 />
               </div>
             </div>
 
+            {/* Confirm Password Input */}
             <div>
-              <label htmlFor="reg-confirm" className="block editorial-kicker mb-1.5">
+              <label className="block text-[10px] font-semibold text-muted mb-1.5 uppercase tracking-wider">
                 Confirm Password
               </label>
               <div className="relative">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-ink-muted">
-                  <Lock size={16} strokeWidth={1.5} />
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-faint">
+                  <FiLock size={16} />
                 </div>
                 <input
-                  id="reg-confirm"
                   type="password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="Re-enter password"
-                  className="input-field !pl-10 text-sm"
+                  placeholder="••••••••"
+                  className="input-field pl-10 pr-4 py-3 text-sm"
                   required
                 />
               </div>
             </div>
 
+            {/* Submit / Trigger code modal */}
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary w-full py-3 text-sm flex items-center justify-center gap-2 mt-2"
+              className="btn-primary w-full py-3 text-sm font-semibold flex items-center justify-center gap-2 cursor-pointer mt-6"
             >
               {loading ? (
-                <div className="w-4 h-4 border-2 border-onaccent/30 border-t-onaccent rounded-full animate-spin" />
+                <div className="w-5 h-5 border-2 border-border-strong border-t-white rounded-full animate-spin" />
               ) : (
                 <>
                   Send Verification Code
-                  <Send size={15} strokeWidth={1.5} />
+                  <FiSend size={15} />
                 </>
               )}
             </button>
           </form>
 
-          <div className="relative flex items-center justify-center my-5">
-            <div className="absolute w-full border-t border-hairline" />
-            <span className="relative px-3 bg-surface editorial-kicker">
+          {/* Visual Divider */}
+          <div className="relative flex items-center justify-center my-6">
+            <div className="absolute w-full border-t border-border" />
+            <span className="relative px-3 bg-canvas text-faint text-xs font-medium uppercase tracking-wider">
               or sign up with
             </span>
           </div>
 
+          {/* OAuth options */}
           <div className="grid grid-cols-2 gap-3">
             <a
               href={`${(import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace('/api', '')}/api/auth/google`}
-              className="btn-secondary flex items-center justify-center gap-2 !py-2.5 text-xs font-semibold"
+              className="flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl border border-border bg-surface-raised hover:bg-primary-soft transition-all text-ink text-xs font-bold shadow-md cursor-pointer"
             >
-              <FaGoogle className="text-terracotta" size={14} />
+              <FaGoogle className="text-danger" size={16} />
               Google
             </a>
             <a
               href={`${(import.meta.env.VITE_API_URL || 'http://localhost:5000/api').replace('/api', '')}/api/auth/github`}
-              className="btn-secondary flex items-center justify-center gap-2 !py-2.5 text-xs font-semibold"
+              className="flex items-center justify-center gap-2.5 py-3 px-4 rounded-xl border border-border bg-surface-raised hover:bg-primary-soft transition-all text-ink text-xs font-bold shadow-md cursor-pointer"
             >
-              <FaGithub className="text-ink" size={14} />
+              <FaGithub className="text-ink" size={16} />
               GitHub
             </a>
           </div>
 
-          <div className="pt-4 text-center border-t border-hairline">
-            <p className="text-ink-secondary text-xs">
+          {/* Redirect back to Login */}
+          <div className="pt-4 text-center border-t border-border">
+            <p className="text-faint text-xs">
               Already have an account?{' '}
-              <Link to="/login" className="text-terracotta font-semibold hover:underline">
+              <Link to="/login" className="text-primary hover:text-primary font-semibold hover:underline">
                 Sign in
               </Link>
             </p>
@@ -299,35 +315,28 @@ const Register = () => {
         </div>
       </div>
 
-      {/* Crafted 6-Digit OTP Modal */}
+      {/* OTP MODAL OVERLAY */}
       {showOtpModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop">
-          <div className="editorial-card w-full max-w-sm p-6 sm:p-8 animate-scale-in relative text-center">
-            <button
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-canvas/95 backdrop-blur-md">
+          <div className="glass-card w-full max-w-sm p-6 sm:p-8 animate-scale-in relative border border-border shadow-2xl bg-canvas text-center">
+            
+            {/* Close button */}
+            <button 
               onClick={() => setShowOtpModal(false)}
-              className="absolute top-4 right-4 text-ink-muted hover:text-ink transition-colors cursor-pointer p-1"
-              aria-label="Close OTP dialog"
+              className="absolute top-4 right-4 text-faint hover:text-ink transition-colors cursor-pointer p-1"
             >
-              <X size={18} strokeWidth={1.5} />
+              <FiX size={18} />
             </button>
 
-            <div className="w-11 h-11 rounded-[6px] bg-terracotta-soft border border-terracotta-border text-terracotta flex items-center justify-center mx-auto mb-4">
-              <Mail size={20} strokeWidth={1.5} />
-            </div>
-            <p className="editorial-kicker mb-1">Verification</p>
-            <h3 className="font-serif font-semibold text-ink text-xl">Check your inbox</h3>
-            <p className="text-ink-secondary text-xs mt-1.5 mb-6 leading-relaxed">
-              Enter the 6-digit code sent to <br />
-              <span className="text-ink font-semibold">{email}</span>
+            <div className="text-3xl mb-3">✉️</div>
+            <h3 className="font-display font-bold text-ink text-lg">Verify your email</h3>
+            <p className="text-faint text-xs mt-1 mb-6 leading-relaxed">
+              We sent a 6-digit verification code to <br />
+              <span className="text-primary font-semibold">{email}</span>
             </p>
 
-            {devOtp && (
-              <p className="text-[11px] font-mono text-olive bg-olive-soft border border-olive-border px-3 py-1.5 rounded-[4px] mb-4">
-                Dev code: {devOtp}
-              </p>
-            )}
-
             <form onSubmit={handleVerifyAndSignup} className="space-y-6">
+              {/* Digit code input row */}
               <div className="flex justify-center gap-2" onPaste={handleOtpPaste}>
                 {otpCode.map((digit, i) => (
                   <input
@@ -336,41 +345,38 @@ const Register = () => {
                     type="text"
                     inputMode="numeric"
                     maxLength={1}
-                    aria-label={`OTP digit ${i + 1}`}
                     value={digit}
                     onChange={(e) => handleOtpChange(i, e.target.value)}
                     onKeyDown={(e) => handleOtpKeyDown(i, e)}
-                    className={`w-10 h-13 sm:w-11 sm:h-14 rounded-[6px] text-center text-xl font-serif font-semibold
-                      bg-surface-alt border text-ink outline-none transition-colors ${
-                        digit
-                          ? 'border-terracotta bg-surface text-terracotta'
-                          : 'border-hairline-strong focus:border-terracotta focus:bg-surface'
-                      }`}
+                    className={`w-10 h-12 rounded-xl text-center text-lg font-display font-bold
+                      bg-surface border-2 text-ink outline-none transition-all duration-200
+                      ${digit ? 'border-primary/30 text-primary' : 'border-border focus:border-primary/30'}`}
                   />
                 ))}
               </div>
 
-              <div className="space-y-3 pt-1">
+              {/* Submit button */}
+              <div className="space-y-3 pt-2">
                 <button
                   type="submit"
                   disabled={verifying}
-                  className="btn-primary w-full py-2.5 text-sm flex items-center justify-center gap-2"
+                  className="btn-primary w-full py-2.5 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   {verifying ? (
-                    <div className="w-4 h-4 border-2 border-onaccent/30 border-t-onaccent rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-border-strong border-t-white rounded-full animate-spin" />
                   ) : (
                     <>
-                      <Check size={15} strokeWidth={1.75} />
-                      Verify &amp; Create Account
+                      <FiCheck size={14} />
+                      Verify & Complete Sign Up
                     </>
                   )}
                 </button>
                 <button
                   type="button"
                   onClick={handleResendOtp}
-                  className="w-full text-center text-xs text-ink-muted hover:text-terracotta transition-colors py-1 cursor-pointer font-medium"
+                  className="w-full text-center text-[11px] text-faint hover:text-ink transition-colors py-1 cursor-pointer font-medium"
                 >
-                  Didn&apos;t get it? Resend code
+                  Resend code
                 </button>
               </div>
             </form>
